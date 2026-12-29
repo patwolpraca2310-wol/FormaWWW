@@ -2,6 +2,8 @@
 
 Ta instrukcja zastępuje wersję dla Cloudflare Email Sending. Nie używamy bindingu EMAIL ani płatnego planu Workers. Wysyłka pozostaje wyłączona, ID D1 i endpoint frontendu są placeholderami. Niczego nie wdrożono, nie zmieniono DNS, nie wykonano commit/push ani prawdziwego testu maila. Etapy zdalne wymagają osobnej zgody.
 
+**Sekcje 1–5 opisują pierwsze uruchomienie. Aktualizację działającego formularza do wersji z trwałą kolejką opisuje sekcja 6.**
+
 ## 1. Resend — konto i subdomena
 
 1. Załóż konto Resend, potwierdź e-mail i włącz MFA. Pozostań na wybranym darmowym planie; sprawdź aktualne limity i ewentualną potrzebę zatwierdzenia konta do wysyłki produkcyjnej.
@@ -73,7 +75,7 @@ npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --file=schema.sql
 npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name='contact_submissions';"
 ```
 
-Schemat nie zmienił się przy zamianie poczty; nie trzeba czyścić D1 ani migrować danych. CONTACT_DB, oba limitery i Cron pozostają. Namespace ID limitów nie powinny kolidować z innymi projektami.
+Plik `schema.sql` służy tylko do nowej, pustej bazy. Istniejącą bazę produkcyjną zmienia wyłącznie migracja z sekcji 6. CONTACT_DB, oba limitery i Cron pozostają. Namespace ID limitów nie powinny kolidować z innymi projektami.
 
 ### Pierwsza publikacja — wysyłka nadal false
 
@@ -128,7 +130,7 @@ Logi w osobnym terminalu, zakończenie Ctrl+C:
 npx.cmd wrangler@4 tail formawww-contact --format pretty
 ```
 
-Kod nie loguje sekretów ani treści. Nie publikuj logów z metadanymi. Nie dodawaj logowania Authorization. Przechowywane logi Workers pozostają wyłączone (`observability.enabled=false`).
+Kod nie loguje sekretów ani treści. Nie publikuj logów z metadanymi. Nie dodawaj logowania Authorization. Logi Workers są włączone, ale z `invocation_logs=false`: zapisują się komunikaty kodu (etykiety i liczniki), bez danych poszczególnych żądań.
 
 ## 5. Ręczne decyzje i granice
 
@@ -136,4 +138,63 @@ Właściciel zakłada konto, wybiera region, dodaje wygenerowane DNS, weryfikuje
 
 Kod można przygotować bez konta. Po autoryzacji D1 i wyłączony Worker nie zależą od propagacji własnej domeny. DNS wymaga aktywnej strefy, a produkcyjna poczta — Verified w Resend i ważnego klucza. Cloudflare Email Sending nie jest etapem tej procedury.
 
-Wyłączenie awaryjne: FORM_ENABLED=false i uzgodnione `npx.cmd wrangler@4 deploy`. Nie usuwaj rezerwacji po timeoutach. Po wyczerpaniu darmowych limitów poczekaj na reset lub zatrzymaj wysyłkę; nie aktywuj płatnego planu bez zgody.
+Wyłączenie awaryjne: FORM_ENABLED=false i uzgodnione `npx.cmd wrangler@4 deploy`. Zgłoszenia zapisane wcześniej w kolejce będą nadal wysyłane. Nie usuwaj rezerwacji po timeoutach. Po wyczerpaniu darmowych limitów poczekaj na reset lub zatrzymaj wysyłkę; nie aktywuj płatnego planu bez zgody.
+
+## 6. Aktualizacja do wersji z trwałą kolejką
+
+Stan: przygotowane i sprawdzone lokalnie, **niewdrożone**. Każdy krok wymaga zgody właściciela. Kolejność jest istotna.
+
+1. **Polityka prywatności.** Nowa wersja przechowuje zaszyfrowaną treść zgłoszenia do czasu dostarczenia, najwyżej 30 dni od wysłania formularza. Obecna polityka tego nie opisuje. Zaktualizowany tekst musi być opublikowany przed wdrożeniem Workera.
+2. **Kopia bazy**, zapisana poza repozytorium:
+
+```powershell
+npx.cmd wrangler@4 d1 export CONTACT_DB --remote --output="$HOME\Desktop\formawww-d1-przed-migracja.sql"
+```
+
+3. **Migracja, jeden raz.** Najpierw sprawdź kolumny. Jeżeli lista zawiera już `payload`, pomiń drugie polecenie.
+
+```powershell
+npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --command "PRAGMA table_info(contact_submissions)"
+npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --file=migrations/0001_durable_outbox.sql
+```
+
+Migracja tylko dodaje kolumny i indeksy. Dotychczasowy Worker działa na zmienionej tabeli.
+
+4. **Worker.** Sekrety `ABUSE_SECRET` i `RESEND_API_KEY` pozostają bez zmian.
+
+```powershell
+npm.cmd test
+npm.cmd run check:activation
+npx.cmd wrangler@4 deploy
+```
+
+5. **Kontrola.** W panelu Workera sprawdź dwa harmonogramy (`17 * * * *` i `*/10 * * * *`) oraz brak błędów w Cron Events. Bezpłatny plan dopuszcza 5 harmonogramów na konto.
+6. **Strona.** Opublikuj frontend dopiero po Workerze. Stara strona działa z nowym Workerem i odwrotnie, więc krótka różnica wersji nie przerywa działania formularza.
+
+### Niedostarczone zgłoszenia
+
+Prawidłowe zgłoszenie jest szyfrowane i zapisywane w D1 przed pierwszą próbą wysyłki. Po potwierdzeniu przez Resend treść jest od razu kasowana. Nieudana wysyłka jest ponawiana po 10 i 30 minutach, 2, 6, 12, 24 i 24 godzinach. Potem zgłoszenie czeka na decyzję, a po 30 dniach od wysłania formularza zostaje usunięte.
+
+Po trzech nieudanych próbach przychodzi najwyżej jeden mail dziennie z ostrzeżeniem. **Gdy nie działa samo Resend, ostrzeżenie też nie dojdzie.** Wtedy problem widać w Cloudflare: Workers & Pages → formawww-contact → Logs, wpisy `contact_queue`.
+
+Stan kolejki, bez danych osobowych:
+
+```powershell
+npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --command "SELECT status, attempts, COUNT(*) AS liczba, datetime(MIN(created_at)/1000,'unixepoch') AS najstarsze_utc FROM contact_submissions WHERE payload IS NOT NULL GROUP BY status, attempts"
+```
+
+Po usunięciu przyczyny (domena, klucz lub limit w Resend) przywróć wysyłkę. Zgłoszenia wyjdą w najbliższych cyklach co 10 minut, po maksymalnie 5 na cykl:
+
+```powershell
+npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --command "UPDATE contact_submissions SET attempts=0, next_attempt_at=0 WHERE payload IS NOT NULL AND status<>'pending'"
+```
+
+Resend rozpoznaje powtórzenie przez 24 godziny. Jeżeli wcześniejsza próba miała status `uncertain`, późniejsza wysyłka może dać drugi egzemplarz tego samego maila. To celowy wybór: lepszy duplikat niż utracone zapytanie.
+
+### Zmiana ABUSE_SECRET
+
+Klucz szyfrowania powstaje z `ABUSE_SECRET`. Po jego zmianie zgłoszeń z kolejki nie da się odczytać. Najpierw sprawdź, czy kolejka jest pusta.
+
+### Wycofanie
+
+Sprawdź stan kolejki i poczekaj, aż będzie pusta: poprzedni Worker nie wysyła zapisanych zgłoszeń. Następnie wdróż Workera z kodu gałęzi `main` sprzed aktualizacji (`npx.cmd wrangler@4 deploy` w katalogu `worker`). Migracji nie trzeba cofać.

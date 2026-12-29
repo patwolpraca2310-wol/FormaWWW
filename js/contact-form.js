@@ -20,6 +20,7 @@
   let attempted = false;
   let inFlight = false;
   let accepted = false;
+  let stored = false;
 
   const validationMessage = field => {
     const value = field.value.trim();
@@ -126,6 +127,11 @@
         accepted = true;
         window.location.assign(delivery.thankYouPage);
         return;
+      } else if (result.mode === "stored") {
+        // Safely stored, but the e-mail is not confirmed: say so instead of the thank-you page.
+        accepted = stored = true;
+        showStatus("Twoje zgłoszenie zostało zapisane, ale potwierdzenie wysyłki się opóźnia. System ponowi ją automatycznie, więc nie musisz wysyłać formularza jeszcze raz. W pilnej sprawie zadzwoń lub napisz bezpośrednio.");
+        status.focus();
       }
     } catch (error) {
       showStatus(transport ? transport.errorMessage(error) : "Wysyłka formularza wymaga dokończenia konfiguracji. Skorzystaj z danych kontaktowych powyżej.", true);
@@ -134,13 +140,13 @@
       inFlight = false;
       form.removeAttribute("aria-busy");
       button.disabled = accepted;
-      buttonLabel.textContent = accepted ? "Wiadomość przyjęta" : "Wyślij wiadomość";
+      buttonLabel.textContent = stored ? "Zgłoszenie zapisane" : accepted ? "Wiadomość przyjęta" : "Wyślij wiadomość";
     }
   });
 
   for (const field of fields) {
     field.addEventListener("input", () => {
-      if (!inFlight) showStatus("");
+      if (!inFlight && !stored) showStatus("");
       // Only clear a previously reported error when the corrected value is valid.
       if (attempted && field.getAttribute("aria-invalid") === "true" && !validationMessage(field)) {
         setError(field, "");

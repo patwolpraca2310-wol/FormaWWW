@@ -35,6 +35,8 @@
         cache: "no-store", referrerPolicy: "no-referrer", signal: controller.signal,
         body: JSON.stringify(payload),
       });
+      // The Worker confirms with a header that the inquiry is stored and will be re-sent.
+      const stored = response.headers.get("X-Contact-Stored") === "1";
       let result;
       try { result = await response.json(); }
       catch (error) {
@@ -43,6 +45,7 @@
       }
       if (response.status === 422 && result?.errors && typeof result.errors === "object" && !Array.isArray(result.errors)) return { mode: "invalid", errors: result.errors };
       if (response.ok && result?.accepted === true) return { mode: "accepted" };
+      if (stored) return { mode: "stored" };
       if (response.status === 429) throw failure("rate_limited");
       if (["pending", "delivery_unknown", "delivery_failed", "not_configured"].includes(result?.code)) throw failure(result.code);
       if (response.status === 408 || response.status === 504) throw failure("request_timeout");

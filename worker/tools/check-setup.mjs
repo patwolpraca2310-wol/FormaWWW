@@ -32,6 +32,8 @@ export function checkSetup(config, html, mode = 'local') {
   }
   check(new Set(limits.map(item => item.namespace_id)).size === limits.length, 'Limity muszą mieć różne namespace_id.');
   check(config.triggers?.crons?.includes('17 * * * *'), 'Brak harmonogramu czyszczenia D1.');
+  check(config.triggers?.crons?.includes('*/10 * * * *'), 'Brak harmonogramu ponawiania wysyłki.');
+  check(config.observability?.enabled === true && config.observability.logs?.invocation_logs === false, 'Włącz logi Workera i wyłącz invocation_logs (zawierają dane żądań).');
   const endpoint = html.match(/data-contact-endpoint="([^"]+)"/)?.[1];
   check(Boolean(endpoint), 'Brak data-contact-endpoint w kontakt.html.');
   let endpointReady = false;
@@ -61,7 +63,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const item of result.errors) console.error('BŁĄD: ' + item);
     if (!flag) for (const item of result.pending) console.log('DO USTAWIENIA: ' + item);
     console.log(`Konfiguracja lokalna: ${result.errors.length ? 'BŁĘDY' : 'OK'}; wysyłka: ${result.enabled ? 'włączona w pliku' : 'wyłączona'}; endpoint: ${result.endpointReady ? 'ustawiony' : 'placeholder'}.`);
-    console.log('RĘCZNIE: sprawdź sekrety ABUSE_SECRET i RESEND_API_KEY oraz weryfikację send.formawww.pl w Resend. Test NIE sprawdza konta, DNS ani dostarczalności.');
+    console.log('RĘCZNIE: sprawdź sekrety ABUSE_SECRET i RESEND_API_KEY oraz weryfikację send.formawww.pl w Resend. Test NIE sprawdza konta, DNS, migracji D1 ani dostarczalności.');
     process.exitCode = result.errors.length ? 1 : 0;
   }
 }

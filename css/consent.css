@@ -2,6 +2,9 @@
 .consent-banner,.consent-dialog{font-family:Manrope,Arial,sans-serif;color:#11291f;background:#f5f2e9;border:1px solid #b9c4ae;border-radius:18px;box-shadow:0 14px 55px #07170f30;font-size:14px;line-height:1.65;letter-spacing:0;text-align:left}
 .consent-banner[hidden],.consent-dialog:not([open]){display:none}
 .consent-banner{position:fixed;z-index:1000;bottom:20px;left:20px;width:min(690px,calc(100% - 40px));padding:23px 26px;max-height:calc(100dvh - 40px);overflow:auto}
+/* Set by consent.js while the banner would cover a main button, form field or footer link. */
+.consent-banner{transition:opacity .16s,visibility .16s}
+.consent-banner[data-yield]{opacity:0;visibility:hidden}
 .consent-title{font-size:20px;font-weight:650;line-height:1.3;letter-spacing:-.035em;margin:0 0 9px}
 .consent-banner p,.consent-dialog p{margin:0 0 12px}
 .consent-banner a,.consent-dialog a{color:#11291f;text-decoration:underline;text-underline-offset:3px}
@@ -24,5 +27,5 @@
 .consent-choice small{display:block;font-size:13px;color:#40513f;margin-top:3px}
 .consent-choice input:disabled{opacity:1}
 .consent-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:600px){.consent-banner{left:12px;bottom:12px;width:calc(100% - 24px);padding:19px;border-radius:15px;max-height:calc(100dvh - 24px);font-size:13px}.consent-title{font-size:19px}.consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.consent-actions .secondary:last-child:nth-child(3){grid-column:1/-1}.consent-button{padding:11px 9px;font-size:12px;min-height:48px}.consent-dialog{padding:20px}.consent-dialog-head .consent-title{font-size:22px}.consent-choice small{font-size:13px}}
-@media(prefers-reduced-motion:reduce){.consent-button{transition:none}}
+@media(max-width:600px){.consent-banner{left:10px;bottom:10px;width:calc(100% - 20px);padding:13px 14px;border-radius:15px;max-height:calc(100dvh - 20px);font-size:13px;line-height:1.5}.consent-banner .consent-title{font-size:16px;margin-bottom:4px}.consent-banner p{margin-bottom:0}.consent-banner .consent-categories{display:none}.consent-banner .consent-actions{grid-template-columns:1fr 1fr auto;margin-top:10px;gap:7px}.consent-banner .consent-button{min-height:44px;padding:6px 8px;line-height:1.2}.consent-title{font-size:19px}.consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.consent-button{padding:11px 9px;font-size:12px;min-height:48px}.consent-dialog{padding:20px}.consent-dialog-head .consent-title{font-size:22px}.consent-choice small{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.consent-button,.consent-banner{transition:none}}

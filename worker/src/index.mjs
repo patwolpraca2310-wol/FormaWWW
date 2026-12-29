@@ -1,8 +1,12 @@
 // No runtime dependencies. Cloudflare supplies D1/rate limits; Resend sends email.
 import {MailDeliveryError, sendViaResend, validResendKey} from './resend.mjs';
+import {digest, networkOf, seal} from './crypto.mjs';
+import {MAX_BACKLOG, MAX_DAILY_PER_SENDER, claim, finish, log, maintain, usage} from './queue.mjs';
 export const RECIPIENT = 'patryk.woloszyn@formawww.pl';
 export const MAX_BODY_BYTES = 32768;
-const RETENTION_MS = 24 * 60 * 60 * 1000;
+// Tells the form that the inquiry is safely stored although the e-mail is not confirmed.
+// A header keeps the JSON contract unchanged for already cached versions of the site.
+const STORED = Object.freeze({'X-Contact-Stored':'1'});
 const SERVICES = Object.freeze({
   'new-website': 'Nowa strona internetowa', redesign: 'Modernizacja strony',
   maintenance: 'Opieka i rozwój', seo: 'SEO i optymalizacja',
@@ -13,7 +17,7 @@ const EMAIL_PATTERN = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-
 const UNSAFE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/u;
 
 export class HttpError extends Error {
-  constructor(status, code, errors) { super(code); this.status=status; this.code=code; this.errors=errors; }
+  constructor(status, code, errors, headers) { super(code); this.status=status; this.code=code; this.errors=errors; this.headers=headers; }
 }
 
 export function validate(payload) {
@@ -53,7 +57,7 @@ function reply(status, data, origin, extra={}) {
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin',...extra};
   if (origin) {
     headers['Access-Control-Allow-Origin']=origin;
-    headers['Access-Control-Expose-Headers']='Retry-After';
+    headers['Access-Control-Expose-Headers']='Retry-After, X-Contact-Stored';
   }
   return new Response(status===204 ? null : JSON.stringify(data),{status,headers});
 }
@@ -85,22 +89,18 @@ async function readBody(request, timeoutMs) {
   } finally {clearTimeout(timer); void reader.cancel().catch(()=>{});}
 }
 
-async function digest(secret, value) {
-  const encoder=new TextEncoder();
-  const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const bytes=await crypto.subtle.sign('HMAC',key,encoder.encode(value));
-  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
-}
-
-function configured(env) {
+function mailReady(env) {
   const validSecret = typeof env.ABUSE_SECRET === 'string' &&
     env.ABUSE_SECRET.length >= 32 && !/replace|placeholder/i.test(env.ABUSE_SECRET);
   const validSender = env.FROM_EMAIL === 'formularz@send.formawww.pl';
-  const bindingsPresent = typeof env.CONTACT_DB?.prepare === 'function' &&
+  return validSecret && validSender && validResendKey(env.RESEND_API_KEY) &&
+    typeof env.CONTACT_DB?.prepare === 'function';
+}
+
+function configured(env) {
+  return env.FORM_ENABLED === 'true' && mailReady(env) &&
     typeof env.REQUEST_LIMITER?.limit === 'function' &&
     typeof env.SITE_LIMITER?.limit === 'function';
-  return env.FORM_ENABLED === 'true' && validSecret && validSender &&
-    validResendKey(env.RESEND_API_KEY) && bindingsPresent;
 }
 
 // Resend REST fields; receiving mail and the existing MX records stay with OVH.
@@ -122,14 +122,34 @@ function buildEmail(data, sender) {
   };
 }
 
-export const CLAIM_SQL = `INSERT INTO contact_submissions (fingerprint,status,owner,expires_at)
-VALUES (?1,'pending',?2,?3)
-ON CONFLICT(fingerprint) DO UPDATE SET status='pending',owner=excluded.owner,expires_at=excluded.expires_at
-WHERE contact_submissions.expires_at<=?4 OR contact_submissions.status='failed'
-RETURNING fingerprint`;
+// Fixed text without any submission data; the count and details stay in Cloudflare.
+function buildAlert(sender) {
+  return {
+    to: [RECIPIENT],
+    from: `FormaWWW <${sender}>`,
+    subject: 'FormaWWW: zgłoszenia z formularza czekają na dostarczenie',
+    text: [
+      'Co najmniej jedno zgłoszenie z formularza nie dotarło mimo kilku prób.',
+      'Treść jest zaszyfrowana w bazie Cloudflare D1 i zostanie usunięta 30 dni po wysłaniu formularza.',
+      '', 'Sprawdź stan konta Resend, a potem wykonaj kroki z pliku worker/DEPLOYMENT.md, część „Niedostarczone zgłoszenia”.',
+    ].join('\n'),
+  };
+}
 
 // The options below are dependency injection for offline tests, never request/env input.
 export function createWorker({emailTimeoutMs=10000,bodyTimeoutMs=5000,now=()=>Date.now(),fetchImpl=fetch}={}) {
+  // One attempt: send, then record the result. Throws only if the result cannot be recorded.
+  async function attempt(env, row, data) {
+    let status;
+    try {
+      const sent=await sendViaResend(buildEmail(data, env.FROM_EMAIL), env.RESEND_API_KEY, row.fingerprint, {fetchImpl});
+      status=typeof sent?.messageId==='string' && sent.messageId ? 'sent' : 'uncertain';
+    } catch (error) {
+      status=error instanceof MailDeliveryError && error.definite ? 'failed' : 'uncertain';
+    }
+    await finish(env.CONTACT_DB,row,status,now());
+    return status;
+  }
   return {
     async fetch(request,env,ctx) {
       let origin=null;
@@ -149,55 +169,55 @@ export function createWorker({emailTimeoutMs=10000,bodyTimeoutMs=5000,now=()=>Da
         // CF sets this header on production requests; never use user-supplied forwarded-for.
         const ip=request.headers.get('CF-Connecting-IP');
         if (!ip) throw new HttpError(503,'client_ip_unavailable');
-        const ipKey=await digest(env.ABUSE_SECRET,'ip:'+ip);
-        const siteLimit=await env.SITE_LIMITER.limit({key:'contact'});
-        const ipLimit=await env.REQUEST_LIMITER.limit({key:'ip:'+ipKey});
-        if (!siteLimit.success || !ipLimit.success) throw new HttpError(429,'rate_limited');
+        const ipKey=await digest(env.ABUSE_SECRET,'ip:'+networkOf(ip));
+        if (!(await env.REQUEST_LIMITER.limit({key:'ip:'+ipKey})).success) throw new HttpError(429,'rate_limited');
         const data=validate(await readBody(request,bodyTimeoutMs));
         const emailKey=await digest(env.ABUSE_SECRET,'email:'+data.email.toLowerCase());
         if (!(await env.REQUEST_LIMITER.limit({key:'email:'+emailKey})).success) throw new HttpError(429,'rate_limited');
         // Canonical field order comes from validate(), independent of input JSON order.
         const fingerprint=await digest(env.ABUSE_SECRET,'submission:'+JSON.stringify(data));
+        const senderKey=await digest(env.ABUSE_SECRET,'daily:'+networkOf(ip));
+        const {daily,backlog}=await usage(env.CONTACT_DB,senderKey,fingerprint,now());
+        if (daily>=MAX_DAILY_PER_SENDER) throw new HttpError(429,'rate_limited');
+        // With a full backlog the message is still sent, only without the stored copy.
+        const payload=backlog<MAX_BACKLOG ? await seal(env.ABUSE_SECRET,fingerprint,data) : null;
+        if (!payload) log('backlog_full');
+        const stored=payload ? STORED : {};
+        // The shared limit is counted last: rejected or invalid traffic cannot use it up.
+        const siteLimit=await env.SITE_LIMITER.limit({key:'contact'});
+        if (!siteLimit.success && !payload) throw new HttpError(429,'rate_limited');
         const owner=crypto.randomUUID();
-        const claimed=await env.CONTACT_DB.prepare(CLAIM_SQL).bind(fingerprint,owner,now()+RETENTION_MS,now()).first();
+        const claimed=await claim(env.CONTACT_DB,{fingerprint,owner,payload,senderKey},now());
         if (!claimed) {
-          const prior=await env.CONTACT_DB.prepare('SELECT status FROM contact_submissions WHERE fingerprint=?').bind(fingerprint).first();
+          const prior=await env.CONTACT_DB.prepare('SELECT status,payload IS NOT NULL AS stored FROM contact_submissions WHERE fingerprint=?').bind(fingerprint).first();
           if (prior?.status==='sent') return reply(200,{accepted:true},origin);
-          throw new HttpError(409,prior?.status==='uncertain' ? 'delivery_unknown' : 'pending');
+          throw new HttpError(409,prior?.status==='uncertain' ? 'delivery_unknown' : 'pending',undefined,prior?.stored ? STORED : {});
         }
-        const setStatus=async status=>{
-          const result=await env.CONTACT_DB.prepare('UPDATE contact_submissions SET status=? WHERE fingerprint=? AND owner=?').bind(status,fingerprint,owner).run();
-          if (!result.success || result.meta.changes!==1) throw new Error('state_update_failed');
-        };
-        const deliver=(async()=>{
-          let sent;
-          try {
-            sent=await sendViaResend(buildEmail(data, env.FROM_EMAIL), env.RESEND_API_KEY, fingerprint, {fetchImpl});
-          } catch (error) {
-            const definite = error instanceof MailDeliveryError && error.definite;
-            await setStatus(definite ? 'failed' : 'uncertain');
-            return {status:502,code:definite ? 'delivery_failed' : 'delivery_unknown'};
-          }
-          if (!sent || typeof sent.messageId!=='string' || !sent.messageId) {
-            await setStatus('uncertain'); return {status:502,code:'delivery_unknown'};
-          }
-          await setStatus('sent');
-          return {status:200,accepted:true};
-        })().catch(()=>({status:503,code:'delivery_unknown'}));
+        const row={fingerprint,owner,attempts:claimed.attempts};
+        if (!siteLimit.success) {
+          // Too much traffic at once: keep the inquiry and let the scheduled task send it.
+          await finish(env.CONTACT_DB,row,'failed',now());
+          log('deferred');
+          throw new HttpError(429,'rate_limited',undefined,stored);
+        }
+        const deliver=attempt(env,row,data).then(status=>status==='sent' ? {status:200,accepted:true}
+          : {status:502,code:status==='failed' ? 'delivery_failed' : 'delivery_unknown'},()=>({status:503,code:'delivery_unknown'}));
         // Continue recording late acceptance after the HTTP timeout; never send twice automatically.
         ctx.waitUntil(deliver);
         let timer;
         const timedOut=new Promise(resolve=>{timer=setTimeout(()=>resolve({status:504,code:'delivery_unknown'}),emailTimeoutMs);});
         let outcome;
         try {outcome=await Promise.race([deliver,timedOut]);} finally {clearTimeout(timer);}
-        return reply(outcome.status,{accepted:outcome.accepted===true,...(outcome.code ? {code:outcome.code} : {})},origin);
+        return reply(outcome.status,{accepted:outcome.accepted===true,...(outcome.code ? {code:outcome.code} : {})},origin,outcome.accepted ? {} : stored);
       } catch (error) {
         const status=error instanceof HttpError ? error.status : 500;
-        return reply(status,{accepted:false,code:error instanceof HttpError ? error.code : 'server_error',...(error instanceof HttpError && error.errors ? {errors:error.errors} : {})},origin,status===429 ? {'Retry-After':'60'} : {});
+        return reply(status,{accepted:false,code:error instanceof HttpError ? error.code : 'server_error',...(error instanceof HttpError && error.errors ? {errors:error.errors} : {})},origin,{...(status===429 ? {'Retry-After':'60'} : {}),...(error instanceof HttpError ? error.headers : {})});
       }
     },
-    async scheduled(_event,env,ctx) {
-      ctx.waitUntil(env.CONTACT_DB.prepare('DELETE FROM contact_submissions WHERE expires_at<=?').bind(now()).run());
+    async scheduled(event,env,ctx) {
+      ctx.waitUntil(maintain(env,{cron:event?.cron,now,mailReady:mailReady(env),
+        attempt:async(row,data)=>await attempt(env,row,data)==='sent',
+        alert:key=>sendViaResend(buildAlert(env.FROM_EMAIL),env.RESEND_API_KEY,key,{fetchImpl})}));
     },
   };
 }
