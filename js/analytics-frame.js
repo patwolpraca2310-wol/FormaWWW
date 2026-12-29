@@ -1,10 +1,12 @@
 /* Technical Google-tag document. It contains no forms or user-entered content.
-   One explicit page_view per document; only sanitized outbound domains, no conversion. */
+   One explicit page_view per document; only sanitized outbound domains and four named events. */
 (() => {
   'use strict';
   const ID = 'G-095R4W93FR';
-  const allowed = new Set(['/', '/oferta.html', '/o-formawww.html', '/kontakt.html',
-    '/polityka-prywatnosci.html', '/regulamin.html', '/dziekujemy.html', '/404.html']);
+  const allowed = new Set(['/', '/oferta.html', '/tworzenie-stron-internetowych.html', '/modernizacja-stron-internetowych.html',
+    '/seo-i-optymalizacja.html', '/opieka-nad-stronami.html', '/tresci-i-blog.html', '/kalkulator-wyceny.html', '/o-formawww.html',
+    '/kontakt.html', '/poradnik.html', '/poradnik/od-czego-zalezy-cena-strony.html', '/poradnik/modernizacja-czy-nowa-strona.html',
+    '/poradnik/co-przygotowac-przed-strona.html', '/polityka-prywatnosci.html', '/regulamin.html', '/dziekujemy.html', '/404.html']);
   let started = false;
   let stopped = false;
   let tag = null;
@@ -18,6 +20,12 @@
     if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(host) ||
         host === 'formawww.pl' || host.endsWith('.formawww.pl') || host === location.hostname) return;
     gtag('event', 'click', {send_to:ID, outbound:true, link_domain:host, transport_type:'beacon'});
+  };
+  // Allowed events and the only word that may accompany each of them.
+  const EVENTS = {generate_lead:['form', 'calculator'], contact_click:['phone', 'email'], calculator_start:[undefined], calculator_result:[undefined]};
+  window.FormaWWWTrackEvent = (name, method) => {
+    if (!started || stopped || window['ga-disable-' + ID] || typeof name !== 'string' || !Object.hasOwn(EVENTS, name) || !EVENTS[name].includes(method)) return;
+    gtag('event', name, {send_to:ID, ...(method ? {method} : {}), transport_type:'beacon'});
   };
   const denied = {analytics_storage:'denied', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'};
   gtag('consent', 'default', denied);

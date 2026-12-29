@@ -1,6 +1,6 @@
 -- Schema for a NEW database. An existing database needs migrations/0001_durable_outbox.sql instead.
 -- payload: AES-GCM encrypted submission, present only until delivery is confirmed (30 days at most).
--- sender_key: keyed digest of the sender network, used only for the daily limit.
+-- sender_key: keyed digests of the sender network (wide and near), used only for the daily limits.
 -- No plain names, email addresses, IP addresses or message bodies are stored here.
 CREATE TABLE IF NOT EXISTS contact_submissions (
   fingerprint TEXT PRIMARY KEY NOT NULL,

@@ -31,8 +31,8 @@ export async function open(secret, fingerprint, payload) {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
-// One IPv6 customer usually controls a whole /64, so limits use that prefix.
-export function networkOf(ip) {
+// One IPv6 customer controls at least a whole /64 (4 groups) and often more, so limits use that prefix and the wider /48 (3 groups).
+export function networkOf(ip, keep=4) {
   if (!ip.includes(':')) return ip;
   const mapped=ip.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
   if (mapped) return mapped[1];
@@ -40,6 +40,6 @@ export function networkOf(ip) {
     const [head,tail]=new URL(`http://[${ip}]/`).hostname.slice(1,-1).split('::');
     const left=head ? head.split(':') : [], right=tail ? tail.split(':') : [];
     const groups=tail===undefined ? left : [...left,...Array(8-left.length-right.length).fill('0'),...right];
-    return groups.slice(0,4).join(':')+'::/64';
+    return groups.slice(0,keep).join(':')+'::/'+keep*16;
   } catch { return ip; }
 }

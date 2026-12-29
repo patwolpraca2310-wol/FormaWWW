@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {checkSetup} from '../tools/check-setup.mjs';
+import {checkPages, checkSetup} from '../tools/check-setup.mjs';
 import {probeEndpoint} from '../tools/check-endpoint.mjs';
 const actualConfig=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
 const actualHtml=readFileSync(new URL('../../kontakt.html',import.meta.url),'utf8');
@@ -24,6 +24,12 @@ test('repository configuration has valid structure; placeholder fixture stays di
   assert.deepEqual(result.errors,[]); assert.equal(result.enabled,false); assert.equal(result.endpointReady,false);
   assert.equal(result.pending.length,1);
 });
+test('the entry file exports only the handler, because the Workers runtime rejects exported constants',async()=>{
+  const entry=await import(new URL('../'+actualConfig.main,import.meta.url));
+  assert.deepEqual(Object.keys(entry),['default']);
+  assert.deepEqual(Object.keys(entry.default).sort(),['fetch','scheduled']);
+  assert.match(checkSetup({...config,main:'src/index.mjs'},html).errors.join(),/entry\.mjs/);
+});
 test('deployment readiness refuses placeholders',()=>{
   assert.equal(checkSetup(config,html,'deployment').errors.length,1);
   assert.deepEqual(checkSetup(ready(),html,'deployment').errors,[]);
@@ -37,6 +43,13 @@ test('configuration rejects exposed secrets, old email binding and incorrect sen
   for (const mutate of [c=>c.vars.ABUSE_SECRET='never-store-secrets-here', c=>c.vars.RESEND_API_KEY='never-store-secrets-here', c=>c.ratelimits[1].namespace_id=c.ratelimits[0].namespace_id, c=>c.send_email=[{name:'EMAIL'}], c=>c.vars.FROM_EMAIL='other@example.com', c=>c.vars.ALLOWED_ORIGINS='*', c=>c.routes=['formawww.pl/*']]) {
     const value=ready();mutate(value);assert.ok(checkSetup(value,html).errors.length>0);
   }
+});
+test('contact page and calculator use the same allowed Worker address',()=>{
+  const calculator=readFileSync(new URL('../../kalkulator-wyceny.html',import.meta.url),'utf8');
+  assert.deepEqual(checkPages(actualHtml,calculator),[]);
+  assert.equal(checkPages(actualHtml,calculator.replace(/data-contact-endpoint="[^"]*"/,'data-contact-endpoint="https://other.example/contact"')).length,2); // Other address, not allowed by the policy.
+  assert.equal(checkPages(actualHtml.replace(/data-contact-endpoint="[^"]*"/,''),calculator).length,2);
+  assert.equal(checkPages(actualHtml,calculator.replace('js/pricing.js','js/none.js')).length,1);
 });
 test('endpoint probe only sends OPTIONS and empty JSON, with mocked network',async()=>{
   for (const disabled of [true,false]) {

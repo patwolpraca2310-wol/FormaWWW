@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source = name => readFileSync(new URL('../js/'+name,import.meta.url),'utf8');
 const NOW=Date.now();
-const record = analytics => ({version:1,analytics,updatedAt:NOW-100,expiresAt:NOW+100000});
+const record = analytics => ({version:2,analytics,updatedAt:NOW-100,expiresAt:NOW+100000});
 const eventTarget = () => ({events:{},addEventListener(t,f){(this.events[t]??=[]).push(f);},fire(t,e={}){for(const f of this.events[t]??[])f(e);}});
 function consent(initial=null,blocked=false){
   const el=()=>Object.assign(eventTarget(),{hidden:true,checked:false,open:false,isConnected:true,focus(){this.focused=true;},closest(){return null;}});
@@ -24,7 +24,7 @@ test('no stored consent: no analytics, unchecked category and visible banner',()
 });
 test('refusal is stored with version and expiry and never starts analytics',()=>{
   const c=consent();c.reject.fire('click');const v=JSON.parse(c.storage.get('formawww.consent'));
-  assert.equal(v.version,1);assert.equal(v.analytics,false);assert.equal(v.expiresAt-v.updatedAt,180*86400000);assert.ok(!c.actions.includes('start'));assert.equal(c.banner.hidden,true);
+  assert.equal(v.version,2);assert.equal(v.analytics,false);assert.equal(v.expiresAt-v.updatedAt,180*86400000);assert.ok(!c.actions.includes('start'));assert.equal(c.banner.hidden,true);
 });
 test('acceptance, settings, withdrawal and restored refusal',()=>{
   const c=consent();c.accept.fire('click');assert.equal(c.actions.at(-1),'start');
@@ -36,7 +36,7 @@ test('Escape does not silently grant consent',()=>{
   const c=consent();c.open.fire('click',{preventDefault(){}});c.dialog.fire('cancel',{preventDefault(){}});
   assert.equal(c.dialog.open,false);assert.equal(c.storage.size,0);assert.ok(!c.actions.includes('start'));
 });
-for(const bad of ['{broken', {...record(true),version:0},{...record(true),expiresAt:1},{...record(true),analytics:'true'},{...record(true),updatedAt:Date.now()+999999}]){
+for(const bad of ['{broken', {...record(true),version:0},{...record(true),version:1},{...record(true),expiresAt:1},{...record(true),analytics:'true'},{...record(true),updatedAt:Date.now()+999999}]){
   test('invalid/outdated/expired consent fails closed: '+JSON.stringify(bad),()=>{const c=consent(bad);assert.deepEqual(c.actions,['stop']);assert.equal(c.banner.hidden,false);});
 }
 test('blocked storage does not crash and keeps explicit choice only in current document',()=>{
@@ -48,14 +48,14 @@ test('cross-tab revocation and storage clearing stop analytics',()=>{
   c.storage.clear();c.window.fire('storage',{key:null});assert.equal(c.banner.hidden,false);
 });
 
-function parentAnalytics(canonical='https://formawww.pl/kontakt.html'){
+function parentAnalytics(canonical='https://formawww.pl/kontakt.html',{hostname='formawww.pl',referrer='',type='navigate'}={}){
   const children=[],cookieWrites=[];
   const window=eventTarget();
-  const document=Object.assign(eventTarget(),{currentScript:{src:'https://formawww.pl/js/analytics.js?v=1'},title:'Kontakt | FormaWWW',
-    querySelector:()=>({href:canonical}),createElement:()=>({attrs:{},setAttribute(k,v){this.attrs[k]=v;},contentWindow:{sent:[],clicks:[],postMessage(m,o){this.sent.push({m,o});},FormaWWWTrackOutbound(host){this.clicks.push(host);},FormaWWWStopAnalytics(){this.stopped=true;}},remove(){this.removed=true;}}),body:{append:x=>children.push(x)}});
+  const document=Object.assign(eventTarget(),{currentScript:{src:'https://formawww.pl/js/analytics.js?v=1'},title:'Kontakt | FormaWWW',referrer,
+    querySelector:()=>({href:canonical}),createElement:()=>({attrs:{},setAttribute(k,v){this.attrs[k]=v;},contentWindow:{sent:[],clicks:[],named:[],FormaWWWTrackEvent(...x){this.named.push(x);},postMessage(m,o){this.sent.push({m,o});},FormaWWWTrackOutbound(host){this.clicks.push(host);},FormaWWWStopAnalytics(){this.stopped=true;}},remove(){this.removed=true;}}),body:{append:x=>children.push(x)}});
   Object.defineProperty(document,'cookie',{get:()=> '_ga=one; _ga_095R4W93FR=two; essential=keep',set:v=>cookieWrites.push(v)});
-  const location={hostname:'formawww.pl',pathname:'/kontakt.html'};
-  vm.runInNewContext(source('analytics.js'),{window,document,location,URL});
+  const location={hostname,origin:'https://'+hostname,pathname:canonical.startsWith('https://formawww.pl/')?new URL(canonical).pathname:'/'};
+  vm.runInNewContext(source('analytics.js'),{window,document,location,URL,performance:{getEntriesByType:()=>[{type}]}});
   const click=(href,options={})=>document.fire('click',{isTrusted:true,button:0,defaultPrevented:false,
     target:{closest:()=>({href,closest:()=>options.form?{}:null,hasAttribute:()=>!!options.download})},...options});
   return {api:window.FormaWWWAnalytics,window,document,click,children,cookieWrites};
@@ -148,4 +148,37 @@ test('frame rejects unsanitized, internal and malformed destinations',()=>{
   for(const host of [null,{},'formawww.pl','www.formawww.pl','https://docs.github.com/','docs.github.com/private',
     'docs.github.com?email=PRIVATE','private@example.com','bad host.test','-bad.test','a'.repeat(254)])t.window.FormaWWWTrackOutbound(host);
   assert.equal(t.commands().filter(x=>x[0]==='event'&&x[1]==='click').length,0);
+});
+
+const named=t=>[...t.commands()].filter(x=>x[0]==='event'&&x[1]!=='page_view').map(x=>JSON.parse(JSON.stringify([x[1],x[2]])));
+const started=p=>{const f=p.children.at(-1);p.window.fire('message',{origin:'https://formawww.pl',source:f.contentWindow,data:{type:'formawww:analytics-started'}});return f.contentWindow;};
+
+test('copies outside formawww.pl never add visits to its statistics',()=>{
+  for(const hostname of ['','localhost','127.0.0.1','example.test','formawww.pl.evil.test','notformawww.pl']){const p=parentAnalytics(undefined,{hostname});p.api.start();assert.equal(p.children.length,0,hostname);}
+  const p=parentAnalytics(undefined,{hostname:'www.formawww.pl'});p.api.start();assert.equal(p.children.length,1);
+});
+
+test('conversion events are dropped without consent, not queued for later',()=>{
+  const p=parentAnalytics(),tell=(name,method)=>p.document.fire('formawww:event',{detail:{name,method}});
+  tell('calculator_start');p.click('tel:+48123456789');p.api.start();const box=started(p);assert.deepEqual(box.named,[]);
+  tell('calculator_result');tell('generate_lead','calculator');p.click('tel:+48123456789');p.click('mailto:private@example.com');
+  assert.deepEqual(box.named,[['calculator_result',undefined],['generate_lead','calculator'],['contact_click','phone'],['contact_click','email']]);
+  p.api.stop();tell('generate_lead','calculator');p.click('tel:+48123456789');assert.equal(box.named.length,4);
+});
+
+test('thank-you page counts one inquiry, only right after the contact form and only with consent',()=>{
+  const page='https://formawww.pl/dziekujemy.html',from={referrer:'https://formawww.pl/kontakt.html?temat=seo'};
+  let p=parentAnalytics(page,from);p.api.start();let box=started(p);started(p);assert.deepEqual(box.named,[['generate_lead','form']]);
+  p.api.stop();p.api.start();assert.deepEqual(started(p).named,[]);
+  for(const options of [{},{referrer:'https://evil.test/kontakt.html'},{referrer:'https://formawww.pl/'},{...from,type:'reload'},{...from,type:'back_forward'}]){p=parentAnalytics(page,options);p.api.start();assert.deepEqual(started(p).named,[],JSON.stringify(options));}
+  p=parentAnalytics('https://formawww.pl/kontakt.html',from);p.api.start();assert.deepEqual(started(p).named,[]);
+});
+
+test('frame accepts four named events with one allowed word and nothing else',()=>{
+  const t=tagFrame();t.window.FormaWWWTrackEvent('generate_lead','form');assert.equal(named(t).length,0);t.send();
+  for(const bad of [['purchase'],['generate_lead'],['generate_lead','PRIVATE'],['generate_lead',{toString:()=>'form'}],['contact_click','+48123456789'],['calculator_result','2500'],['__proto__'],['constructor'],[null],[{}]])t.window.FormaWWWTrackEvent(...bad);
+  assert.equal(named(t).length,0);
+  for(const ok of [['generate_lead','form'],['generate_lead','calculator'],['contact_click','phone'],['contact_click','email'],['calculator_start'],['calculator_result']])t.window.FormaWWWTrackEvent(...ok);
+  assert.deepEqual(named(t).map(([name,data])=>[name,Object.keys(data).sort().join()]),[['generate_lead','method,send_to,transport_type'],['generate_lead','method,send_to,transport_type'],['contact_click','method,send_to,transport_type'],['contact_click','method,send_to,transport_type'],['calculator_start','send_to,transport_type'],['calculator_result','send_to,transport_type']]);
+  t.window.FormaWWWStopAnalytics();t.window.FormaWWWTrackEvent('generate_lead','form');assert.equal(named(t).length,6);
 });

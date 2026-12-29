@@ -38,6 +38,6 @@ test('stepping aside is not a decision: no analytics and the banner stays pendin
   b.nodes['[data-consent-accept]'].fire('click');assert.equal(b.actions.at(-1),'start');assert.equal(b.banner.hidden,true);
 });
 test('mobile banner keeps equal accept and reject buttons and a 44 px touch target',()=>{
-  const css=read('css/consent.css');assert.match(css,/grid-template-columns:1fr 1fr auto/);assert.match(css,/\.consent-banner \.consent-button\{min-height:44px/);
-  assert.match(css,/prefers-reduced-motion:reduce\)\{\.consent-button,\.consent-banner\{transition:none/);
+  const css=read('css/site.css');assert.match(css,/\.consent-actions\{display:grid;grid-template-columns:1fr 1fr auto/);assert.match(css,/\.consent-banner \.consent-button\{min-height:46px/);
+  assert.match(css,/prefers-reduced-motion:reduce\)\{\*,::before,::after\{transition-duration:\.01ms!important/);
 });

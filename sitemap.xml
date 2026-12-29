@@ -1,10 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://formawww.pl/</loc></url>
-  <url><loc>https://formawww.pl/oferta.html</loc></url>
-  <url><loc>https://formawww.pl/kontakt.html</loc></url>
-  <url><loc>https://formawww.pl/o-formawww.html</loc></url>
-  <url><loc>https://formawww.pl/polityka-prywatnosci.html</loc></url>
-  <url><loc>https://formawww.pl/regulamin.html</loc></url>
+  <url><loc>https://formawww.pl/</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/oferta.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/tworzenie-stron-internetowych.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/modernizacja-stron-internetowych.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/seo-i-optymalizacja.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/opieka-nad-stronami.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/tresci-i-blog.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/kalkulator-wyceny.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/o-formawww.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/kontakt.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/poradnik.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/poradnik/od-czego-zalezy-cena-strony.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/poradnik/modernizacja-czy-nowa-strona.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/poradnik/co-przygotowac-przed-strona.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/polityka-prywatnosci.html</loc><lastmod>2026-12-29</lastmod></url>
+  <url><loc>https://formawww.pl/regulamin.html</loc><lastmod>2026-12-29</lastmod></url>
 </urlset>
-

@@ -16,9 +16,10 @@ test('home: structured data repeats only facts visible on the page',()=>{
   const ids=new Set(data.map(x=>x['@id']));for(const offer of firm.makesOffer)assert.ok(ids.has(offer.itemOffered['@id']));
 });
 test('home: demonstrations are labelled as own concepts, no portfolio links',()=>{
-  assert.equal((html.match(/Autorska koncepcja, nie realizacja dla klienta/g)||[]).length,2);
-  assert.ok(html.includes('Tekst i firma są wymyślone na potrzeby tej demonstracji.'));
-  assert.ok(!/href="[^"]*(realizacje|metamorfozy|portfolio|kalkulator)/.test(html));
+  assert.equal((html.match(/Autorska koncepcja, nie realizacja dla klienta/g)||[]).length,2);assert.ok(html.includes('Pracownia jest wymyślona'));
+  const modern=read('modernizacja-stron-internetowych.html').replaceAll('\u00a0',' ');
+  assert.ok(modern.includes('Tekst i firma są wymyślone na potrzeby tej demonstracji.'));assert.ok(modern.includes('Autorska koncepcja, nie realizacja dla klienta. Firma jest wymyślona.'));
+  assert.ok(!/href="[^"]*(realizacje|metamorfozy|portfolio)/.test(html));
 });
 test('home: contact path leads to the existing form and every button works without a script',()=>{
   assert.ok((html.match(/class="button[^"]*" href="kontakt\.html#formularz"/g)||[]).length>=3);
@@ -33,16 +34,16 @@ test('home: every file used by the page exists',()=>{
 });
 test('home: motion respects reduced motion and the scene has a still fallback',()=>{
   const scene=read('js/home-scene.js');
-  assert.ok(scene.includes('failIfMajorPerformanceCaveat: true'));assert.ok(scene.includes("prefers-reduced-motion: reduce"));
+  assert.ok(read('js/pillars.js').includes('failIfMajorPerformanceCaveat: true'));assert.ok(read('js/pillars.js').includes('prefers-reduced-motion: reduce'));
   assert.match(css,/@supports \(animation-timeline:view\(\)\)\{@media\(prefers-reduced-motion:no-preference\)/);
-  assert.ok(css.includes('.no-gl .scene{background:url('));assert.ok(js.includes('requestIdleCallback'));
+  assert.match(css,/\.no-gl [^{]*\{[^}]*background:url\(\.\.\/assets\/images\/home-/);assert.ok((js+scene).includes('requestIdleCallback'));
   assert.ok(!/fetch\(|XMLHttpRequest|localStorage|sendBeacon/.test(scene+js));
 });
 test('home: code stays within the size budget',()=>{
   const size=list=>list.reduce((n,f)=>n+gzipSync(readFileSync(new URL(f,root))).length,0);
-  assert.ok(size(['css/home.css','css/consent.css'])<20*1024);
-  assert.ok(size(['js/home.js','js/consent.js','js/analytics.js'])<20*1024);
-  assert.ok(size(['js/home-scene.js','js/home-map.js'])<25*1024);
+  assert.ok(size(['css/site.css','css/home.css','css/demo.css','css/form.css'])<24*1024);
+  assert.ok(size(['js/site.js','js/home.js','js/demo.js','js/consent.js','js/analytics.js'])<20*1024);
+  assert.ok(size(['js/home-scene.js','js/pillars.js','js/shapes.js','js/home-map.js'])<32*1024);
 });
 
 test('the page looks the same before and after scripts start, so nothing jumps',()=>{

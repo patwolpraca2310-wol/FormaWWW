@@ -4,7 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {createWorker} from '../src/index.mjs';
 import {networkOf,open,seal} from '../src/crypto.mjs';
-import {MAX_BACKLOG,MAX_DAILY_PER_SENDER,RETRY_CRON,RETRY_DELAYS} from '../src/queue.mjs';
+import {MAX_BACKLOG,MAX_DAILY_PER_NETWORK,MAX_DAILY_PER_SENDER,RETRY_CRON,RETRY_DELAYS} from '../src/queue.mjs';
 
 // Offline only: SQLite in memory and a simulated Resend. No message can leave this process.
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
@@ -134,7 +134,7 @@ test('regression: exhausted shared limit stores a real inquiry instead of losing
 test('daily limit per sender: other senders and a repeated inquiry still work',async t=>{
   const f=setup(t);
   for(let i=0;i<MAX_DAILY_PER_SENDER;i++)assert.equal((await f.send({message:'Zgłoszenie numer '+i})).status,200);
-  const r=await f.send({message:'O jedno zgłoszenie za dużo'});assert.equal(r.status,429);assert.equal(r.stored,false);assert.equal(f.count(),MAX_DAILY_PER_SENDER);
+  const r=await f.send({message:'O jedno zgłoszenie za dużo'});assert.equal(r.status,429);assert.equal(r.code,'daily_limit');assert.equal(r.stored,false);assert.equal(f.count(),MAX_DAILY_PER_SENDER);
   assert.equal((await f.send({message:'Inny nadawca, inna sieć'},'198.51.100.7')).status,200);
   assert.deepEqual(leaks(f.db.prepare('SELECT * FROM contact_submissions').all()),[]);
   f.time+=DAY+1;assert.equal((await f.send({message:'Następnego dnia znowu można'})).status,200);
@@ -142,13 +142,40 @@ test('daily limit per sender: other senders and a repeated inquiry still work',a
 test('IPv6 addresses from one /64 share a limit',async t=>{
   assert.equal(networkOf('2001:db8:1:2::1'),networkOf('2001:db8:1:2:ffff::9'));assert.notEqual(networkOf('2001:db8:1:2::1'),networkOf('2001:db8:1:3::1'));
   assert.equal(networkOf('::1'),'0:0:0:0::/64');assert.equal(networkOf('::ffff:192.0.2.1'),'192.0.2.1');assert.equal(networkOf('192.0.2.1'),'192.0.2.1');
-  const f=setup(t);await f.send({},'2001:db8:1:2::1');await f.send({},'2001:db8:1:2::2');assert.equal(new Set(f.ipKeys).size,1);
+  assert.equal(networkOf('2001:db8:1:2::1',3),'2001:db8:1::/48');assert.equal(networkOf('192.0.2.1',3),'192.0.2.1');
+  // Two keys: the /64 and the wider /48. Another /64 of the same customer adds only one more.
+  const f=setup(t);await f.send({},'2001:db8:1:2::1');await f.send({},'2001:db8:1:2::2');assert.equal(new Set(f.ipKeys).size,2);
+  await f.send({},'2001:db8:1:3::1');assert.equal(new Set(f.ipKeys).size,3);const g=setup(t);await g.send();assert.equal(g.ipKeys.length,1,'IPv4 has one limit');
+});
+test('regression: changing the /64 inside one /48 does not multiply the daily limit',async t=>{
+  const f=setup(t);for(let i=0;i<MAX_DAILY_PER_NETWORK;i++)assert.equal((await f.send({message:'Zgłoszenie numer '+i},`2001:db8:1:${i.toString(16)}::1`)).status,200);
+  const r=await f.send({message:'O jedno zgłoszenie za dużo'},'2001:db8:1:ffff::1');assert.equal(r.status,429);assert.equal(r.code,'daily_limit');assert.equal(f.mails.length,MAX_DAILY_PER_NETWORK);
+  assert.equal((await f.send({message:'Inna sieć, zwykły klient'},'2001:db8:2:1::1')).status,200);assert.equal((await f.send({message:'Zwykły klient z IPv4'})).status,200);
+  f.time+=DAY+1;assert.equal((await f.send({message:'Następnego dnia znowu można'},'2001:db8:1:ffff::1')).status,200);
 });
 test('full backlog cannot grow but a new inquiry is still sent directly',async t=>{
   const f=setup(t);f.seed(MAX_BACKLOG,i=>['x'+i,'failed','o',f.time+DAY,'v1.a.a',f.time,'other']);
   assert.equal((await f.send()).status,200);assert.equal(f.mails.length,1);
   f.resend=refuse(500);const r=await f.send({message:'Bez kopii w pełnej kolejce'});assert.equal(r.status,502);assert.equal(r.stored,false);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM contact_submissions WHERE payload IS NOT NULL').get().n,MAX_BACKLOG);
+});
+test('regression: a full backlog never erases the copy of an inquiry that already waits',async t=>{
+  const f=setup(t);f.resend=refuse(429);assert.equal((await f.send()).stored,true);
+  f.seed(MAX_BACKLOG,i=>['x'+i,'failed','o',f.time+DAY,'v1.a.a',f.time,'other']);
+  const r=await f.send();assert.equal(r.status,502);assert.equal(r.stored,true);
+  const row=f.db.prepare("SELECT payload,next_attempt_at FROM contact_submissions WHERE sender_key<>'other'").get();assert.ok(row.payload);assert.ok(row.next_attempt_at>f.time);
+});
+test('unexpected failure leaves a fixed label in the log and no personal data',async t=>{
+  const f=setup(t);f.env.CONTACT_DB.prepare=()=>{throw new TypeError('private detail '+inquiry.email);};
+  const r=await f.send();assert.equal(r.status,500);assert.equal(r.code,'server_error');assert.equal(f.mails.length,0);
+  assert.deepEqual(f.logs,[{event:'contact_queue',outcome:'request_failed',error:'TypeError'}]);
+});
+test('invisible characters from pasted text are tidied up instead of refused',async t=>{
+  const f=setup(t);
+  const r=await f.send({name:'\ufeffAnna\u00a0Testowa',email:'anna@exam\u200bple.com',phone:'+48\u00a0123\u202f456 789',company:'Firma\u2028Test',message:'Dzień dobry \u{1f64b}\u200d\u2640\ufe0f, proszę o\u00a0kontakt.\u2028Druga linia\u202e.'});
+  assert.equal(r.status,200);const m=f.mails[0];assert.equal(m.reply_to,'anna@example.com');
+  assert.ok(m.text.includes('Imię: Anna Testowa\nFirma: Firma Test\nE-mail: anna@example.com\nTelefon: +48 123 456 789\n'));
+  assert.ok(m.text.includes('proszę o kontakt.\nDruga linia.'));assert.doesNotMatch(m.text,/[\u00a0\u200b-\u200f\u2028-\u202f\u2060-\u206f\ufeff]/);
 });
 test('repeating a waiting inquiry reports that it is stored and sends nothing',async t=>{
   const f=setup(t);f.resend=refuse(500);await f.send();const r=await f.send();

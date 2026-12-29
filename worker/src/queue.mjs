@@ -8,6 +8,7 @@ export const SENT_RETENTION_MS=DAY;
 export const UNDELIVERED_RETENTION_MS=30*DAY;
 export const MAX_BACKLOG=500;
 export const MAX_DAILY_PER_SENDER=10;
+export const MAX_DAILY_PER_NETWORK=40; // For IPv6: all /64 networks of one /48 together.
 export const RETRY_CRON='*/10 * * * *';
 // Wait after attempt 1, 2, ...; about three days in total, then a manual decision.
 export const RETRY_DELAYS=[10*MINUTE,30*MINUTE,2*HOUR,6*HOUR,12*HOUR,DAY,DAY];
@@ -33,10 +34,13 @@ WHERE next_attempt_at<=?3 AND fingerprint=(SELECT fingerprint FROM contact_submi
 WHERE payload IS NOT NULL AND next_attempt_at<=?3 AND expires_at>?3 ORDER BY next_attempt_at LIMIT 1)
 RETURNING fingerprint,payload,attempts`;
 
-export async function usage(db, senderKey, fingerprint, now) {
+// sender_key is "<wide network>.<near network>", so one index answers both questions. The sign after "." is "/".
+export async function usage(db, {senderKey,networkKey,fingerprint}, now) {
   return db.prepare(`SELECT
 (SELECT COUNT(*) FROM contact_submissions WHERE sender_key=?1 AND created_at>?2 AND fingerprint<>?3) AS daily,
-(SELECT COUNT(*) FROM contact_submissions WHERE payload IS NOT NULL) AS backlog`).bind(senderKey,now-DAY,fingerprint).first();
+(SELECT COUNT(*) FROM contact_submissions WHERE sender_key>?4||'.' AND sender_key<?4||'/' AND created_at>?2 AND fingerprint<>?3) AS network,
+(SELECT COUNT(*) FROM contact_submissions WHERE payload IS NOT NULL) AS backlog,
+EXISTS(SELECT 1 FROM contact_submissions WHERE fingerprint=?3 AND payload IS NOT NULL) AS kept`).bind(senderKey,now-DAY,fingerprint,networkKey).first();
 }
 
 export async function claim(db, {fingerprint,owner,payload,senderKey}, now) {

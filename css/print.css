@@ -1,0 +1,27 @@
+/* Printing: plain black text on white, one column, without scenes, demonstrations and navigation. */
+@page{margin:16mm 15mm 18mm}
+*,*::before,*::after{color:#000!important;background-color:transparent!important;background-image:none!important;box-shadow:none!important;text-shadow:none!important;animation:none!important;transition:none!important}
+html,body{background:#fff!important;font-size:11pt;line-height:1.5}
+:is(section,main,.home,.hero,.hero-copy,.beats,.beat,.beat-text,.top,.top-text,.top-copy,.band,.faq,.closing,.reach,.head,.offer,.offer-body,.owner,.owner-text,.price-text,.say,.contact,.contact-side,.proof-row,.layers-row,.text-page,.calc,.calc-side,.calc-work,.questions,.stairs,.answer-list,.answer-list>*,.pairs,.swaps,.swaps>*,.yes-no,.calendar,.footer,.footer-grid){display:block!important;position:static!important;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;opacity:1!important;transform:none!important;translate:none!important;visibility:visible!important;content-visibility:visible!important;-webkit-mask:none!important;mask:none!important}
+:is(.beat,.band,.faq,.closing,.reach,.text-page,.offer+.offer,.footer){margin-top:8mm!important}.step{margin-top:6mm!important}
+:is(.skip,.header,.dock,.consent-banner,.backdrop,.scene,.sign,.actions,.closing-act,.footer-brand,.footer nav,.toc-side,.next-read,button,main img,main svg,.portrait,.every,.versus,.phones,.stack,.edit,.quick,.meter-box,.snippet,.snippet-row,.check,.contact-form,.wish,.calc-stage,.calc-progress,.calc-nav,.calc-contact,.offer-index,.layers-note,[hidden]){display:none!important}
+.footer{padding-top:4mm!important;border-top:1px solid #000}
+h1,h2,h3,summary{break-after:avoid;text-wrap:balance}
+h1{position:static!important;transform:none!important;max-width:none!important;padding:0!important;margin:3mm 0 4mm!important;font-size:27pt!important;line-height:1.05!important}
+h2{max-width:none!important;margin:0 0 3mm!important;font-size:17pt!important;line-height:1.1!important}
+main h3{max-width:none!important;margin:4mm 0 1mm!important;font:700 12pt/1.3 Manrope,Arial,sans-serif!important;letter-spacing:0!important}
+:is(p,li,dd,dt,address,summary){max-width:none!important;font:400 11pt/1.5 Manrope,Arial,sans-serif!important;letter-spacing:0!important;orphans:3;widows:3}
+:is(dt,summary){font-weight:700!important}
+.crumbs :is(li,a),:is(.credits,.draft,.fine){font-size:9.5pt!important}
+.draft{display:block;margin-top:4mm!important;padding:2mm 3mm!important;border:1px solid #000}
+:is(.big-list,.stairs,.answer-list)>*{padding:1.2mm 0!important;margin:0!important;border:0!important}
+:is(li,tr,address,.beat,.short,.warning){break-inside:avoid}
+.ticks li::before{background-color:#000!important}
+.calendar li{min-height:0!important;padding:1.5mm 0!important;border:0!important}.calendar{border:0!important}.calendar .kind{display:none!important}
+/* Tables stay tables: a sheet of paper is as wide as a small screen, so the phone layout would apply. */
+:is(.table,.plain-table){display:table!important;width:100%}:is(.table,.plain-table) thead{display:table-header-group!important}:is(.table,.plain-table) tbody{display:table-row-group!important}:is(.table,.plain-table) tr{display:table-row!important}
+:is(.table,.plain-table) :is(th,td){display:table-cell!important;padding:2mm 4mm 2mm 0!important;border-bottom:1px solid #999!important;text-align:left!important;vertical-align:top;font:400 10.5pt/1.4 Manrope,Arial,sans-serif!important;letter-spacing:0!important}:is(.table,.plain-table) th{font-weight:700!important}:is(:is(.table,.plain-table) :is(th,td),.big-list li) :is(small,b,span,a){font-size:inherit!important}
+:is(.table,.plain-table) td::before{content:none!important}.table-yes td.yes::after{content:"tak"}.table-yes td.no::after{content:"nie"}
+/* Every answer is printed, also a folded one. */
+details{padding:2mm 0;border-color:#999!important}details::details-content{height:auto!important;content-visibility:visible!important}details>div{max-width:none!important;padding:1mm 0 0!important}summary{padding:0!important}summary::after,summary::before{content:none!important}
+.text a[href^="http"]::after{content:" (" attr(href) ")";font-size:9pt;overflow-wrap:anywhere}

@@ -7,7 +7,7 @@ export function checkSetup(config, html, mode = 'local') {
   const check = (condition, message) => { if (!condition) errors.push(message); };
   const requireLater = (condition, message) => { if (!condition) pending.push(message); };
   const vars = config.vars || {};
-  check(config.main === 'src/index.mjs', 'Niepoprawny plik wejściowy Workera.');
+  check(config.main === 'src/entry.mjs', 'Plikiem wejściowym Workera musi być src/entry.mjs: inne pliki eksportują stałe, których środowisko Cloudflare nie przyjmuje.');
   check(config.workers_dev === true, 'Ta instrukcja wymaga endpointu workers.dev.');
   check(config.preview_urls === false, 'Automatyczne adresy preview powinny być wyłączone.');
   check(!config.routes?.length && !config.route, 'Nie kieruj serwisu GitHub Pages na ten Worker.');
@@ -42,13 +42,32 @@ export function checkSetup(config, html, mode = 'local') {
     endpointReady = url.protocol === 'https:' && url.pathname === '/contact' && !url.username && !url.password && !url.search && !url.hash && !/replace|placeholder|\.invalid$/i.test(url.hostname);
     check(endpointReady || endpoint === 'https://REPLACE-ME.invalid/contact', 'Endpoint musi być bezpiecznym HTTPS /contact lub uzgodnionym placeholderem.');
   } catch { check(false, 'Niepoprawny URL endpointu.'); }
-  check(html.indexOf('js/contact-transport.js') >= 0 && html.indexOf('js/contact-transport.js') < html.indexOf('js/main.js'), 'Transport musi ładować się przed main.js.');
+  check(html.indexOf('js/contact-transport.js') >= 0 && html.indexOf('js/contact-transport.js') < html.indexOf('js/contact-form.js'), 'Transport musi ładować się przed contact-form.js.');
   if (mode !== 'local') errors.push(...pending);
   if (mode === 'activation') {
     check(vars.FORM_ENABLED === 'true', 'Aktywacja wymaga FORM_ENABLED=true.');
     check(endpointReady, 'Wpisz końcowy URL Workera w kontakt.html.');
   }
   return {errors, pending, endpointReady, enabled: vars.FORM_ENABLED === 'true'};
+}
+
+// Both forms must talk to the same Worker, and the security policy of each page must allow that connection.
+export function checkPages(contact, calculator) {
+  const errors = [], endpoints = [];
+  for (const [name, html, order] of [
+    ['kontakt.html', contact, ['js/contact-transport.js', 'js/contact-form.js']],
+    ['kalkulator-wyceny.html', calculator, ['js/pricing.js', 'js/contact-transport.js', 'js/calculator.js', 'js/contact-form.js']],
+  ]) {
+    const endpoint = html.match(/data-contact-endpoint="([^"]+)"/)?.[1] || '', allowed = (html.match(/connect-src ([^;"]*)/)?.[1] || '').split(/\s+/);
+    endpoints.push(endpoint);
+    let origin = '';
+    try { origin = new URL(endpoint).origin; } catch { errors.push(`Brak poprawnego data-contact-endpoint w ${name}.`); }
+    if (origin && !allowed.includes(origin)) errors.push(`Polityka CSP w ${name} nie dopuszcza adresu Workera.`);
+    const places = order.map(file => html.indexOf(file));
+    if (places.some((place, i) => place < 0 || (i && place < places[i - 1]))) errors.push(`Brak skryptu lub zła kolejność skryptów w ${name}.`);
+  }
+  if (endpoints[0] !== endpoints[1]) errors.push('Strona Kontakt i kalkulator mają różne adresy Workera.');
+  return errors;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -60,6 +79,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
     const html = readFileSync(new URL('../../kontakt.html', import.meta.url), 'utf8');
     const result = checkSetup(config, html, flag?.slice(2) || 'local');
+    result.errors.push(...checkPages(html, readFileSync(new URL('../../kalkulator-wyceny.html', import.meta.url), 'utf8')));
     for (const item of result.errors) console.error('BŁĄD: ' + item);
     if (!flag) for (const item of result.pending) console.log('DO USTAWIENIA: ' + item);
     console.log(`Konfiguracja lokalna: ${result.errors.length ? 'BŁĘDY' : 'OK'}; wysyłka: ${result.enabled ? 'włączona w pliku' : 'wyłączona'}; endpoint: ${result.endpointReady ? 'ustawiony' : 'placeholder'}.`);
