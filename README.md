@@ -34,7 +34,9 @@ Adresy plików CSS i JS zawierają skrót treści, więc po zmianie przeglądark
 
 ## Zatwierdzenia przed publikacją
 
-Polityka, regulamin i artykuły mają na stronie widoczną etykietę wersji roboczej. Teksty podstron też czekają na zatwierdzenie, ale bez etykiety. Etykiety znikają, a wersja do publikacji daje się zbudować dopiero po ustawieniu wartości `true` w `APPROVED` (`_src/config.mjs`) oraz pola `tax` w `js/pricing.js`.
+Wersja 2.0 jest zatwierdzona i opublikowana 29 grudnia 2026.
+
+Przy większej zmianie treści ustaw odpowiednie pole `APPROVED` (`_src/config.mjs`) na `false`. Polityka, regulamin i artykuły dostaną wtedy widoczną etykietę wersji roboczej, a teksty podstron zostaną bez etykiety. Wersja do publikacji (`--release`) da się zbudować dopiero po zatwierdzeniu wszystkich pól i ustawieniu `tax` w `js/pricing.js`. Po zmianie dokumentów popraw też datę w `UPDATED`.
 
 Stawki kalkulatora są przyjęte (`approved: true`). Pole `tax` opisuje status podatkowy firmy:
 

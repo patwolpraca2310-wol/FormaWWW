@@ -148,7 +148,7 @@ Wyłączenie awaryjne: FORM_ENABLED=false i uzgodnione `npx.cmd wrangler@4 deplo
 
 ## 6. Aktualizacja do wersji z trwałą kolejką
 
-Stan: przygotowane i sprawdzone lokalnie, **niewdrożone**. Każdy krok wymaga zgody właściciela. Kolejność jest istotna.
+Stan: **wdrożone 29 grudnia 2026** razem z FormaWWW 2.0 (sekcja 7), łącznie z migracją bazy. Kroki zostają na wypadek odtwarzania środowiska. Każdy z nich wymaga zgody właściciela, a kolejność jest istotna.
 
 1. **Polityka prywatności.** Nowa wersja przechowuje zaszyfrowaną treść zgłoszenia do czasu dostarczenia, najwyżej 30 dni od wysłania formularza. Obecna polityka tego nie opisuje. Zaktualizowany tekst musi być opublikowany przed wdrożeniem Workera.
 2. **Kopia bazy**, zapisana poza repozytorium:
@@ -211,11 +211,11 @@ Klucz szyfrowania powstaje z `ABUSE_SECRET`. Po jego zmianie zgłoszeń z kolejk
 npx.cmd wrangler@4 rollback <identyfikator-wersji>
 ```
 
-Zawsze podawaj identyfikator. Bez niego polecenie wraca do wdrożenia tuż przed ostatnim, a po zmianie sekretu albo awaryjnym wyłączeniu może to być znowu nowy kod. Nie wdrażaj ponownie starego kodu z gałęzi `main`: jego główny plik eksportuje stałe, a obecne środowisko Cloudflare takiego Workera nie uruchamia (sprawdzone lokalnie, workerd 1.20261012.1). Migracji nie trzeba cofać.
+Zawsze podawaj identyfikator. Bez niego polecenie wraca do wdrożenia tuż przed ostatnim, a po zmianie sekretu albo awaryjnym wyłączeniu może to być znowu nowy kod. Wersja sprzed FormaWWW 2.0 to `4a1b1638-5a5e-4c1f-9f5f-bb8eb87295db`. Nie wdrażaj ponownie starego kodu z commita `2798cd5`: jego główny plik eksportuje stałe, a obecne środowisko Cloudflare takiego Workera nie uruchamia (sprawdzone lokalnie, workerd 1.20261012.1). Migracji nie trzeba cofać.
 
 ## 7. Publikacja FormaWWW 2.0
 
-Stan: przygotowana lokalnie, **niewdrożona**. Wersja 2.0 zmienia jednocześnie stronę, politykę prywatności, regulamin i Workera (kalkulator, pole `quote`). Każdy krok zdalny wymaga zgody właściciela.
+Stan: **wdrożona 29 grudnia 2026**. Commit łączący: `0ab0c55`, wersja Workera: `cc97d7c8-aa69-47e0-b9a2-245cd3df9f97`. Dalsza część opisuje kolejność także na przyszłość. Wersja 2.0 zmienia jednocześnie stronę, politykę prywatności, regulamin i Workera (kalkulator, pole `quote`). Każdy krok zdalny wymaga zgody właściciela.
 
 1. **Zatwierdzenia.** Właściciel potwierdza status podatkowy (pole `tax` w `js/pricing.js`), politykę, regulamin, artykuły i teksty (`_src/config.mjs`). Stawki są już przyjęte. Uzupełnij datę dokumentów w `UPDATED` na dzień publikacji.
 2. **Budowa i testy.** Pierwsze polecenie sprawdza zgody, a potem składa strony bez dopisków „do zatwierdzenia”. Jeżeli czegoś brakuje, odmówi i niczego nie zapisze.
@@ -238,11 +238,13 @@ npm.cmd run check:activation
 
 Cofnij oba elementy: **najpierw Workera** według części „Wycofanie” z sekcji 6, **potem stronę**. Cofnięta strona działa z nowym Workerem, ale razem z nią wraca poprzednia polityka prywatności. Mówi ona, że baza nie przechowuje treści wiadomości, a nowy Worker przechowuje ją zaszyfrowaną do czasu dostarczenia. Sama strona cofnięta na dłużej podawałaby więc nieprawdę.
 
-Stronę cofa nowy commit przywracający pliki sprzed połączenia, bez przepisywania historii:
+Stronę cofa nowy commit, który przywraca wszystkie pliki sprzed publikacji (`2798cd5`), bez przepisywania historii. Działa także wtedy, gdy po publikacji doszły kolejne zmiany:
 
 ```powershell
 git switch main
-git revert -m 1 <commit-połączenia>
+git restore --source=2798cd5 --staged --worktree .
+git commit -m "Powrót do wersji sprzed FormaWWW 2.0"
+git push origin main
 ```
 
-Jeżeli połączenie było bez commita łączącego (fast-forward), użyj `git revert --no-commit 2798cd5..HEAD`, a potem `git commit`. Bazy nie trzeba przywracać z kopii.
+Bazy nie trzeba przywracać z kopii.

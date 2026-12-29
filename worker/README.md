@@ -1,6 +1,6 @@
 # Formularz FormaWWW — Worker + Resend
 
-Stan: wersja z trwałą kolejką zgłoszeń jest przygotowana lokalnie i niewdrożona. Instrukcja aktualizacji: [DEPLOYMENT.md](DEPLOYMENT.md), sekcja 6.
+Stan: wersja z trwałą kolejką zgłoszeń i kalkulatorem działa od 29 grudnia 2026. Obsługa kolejki i wycofanie: [DEPLOYMENT.md](DEPLOYMENT.md), sekcja 6.
 
 ## Architektura
 
