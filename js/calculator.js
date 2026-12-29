@@ -121,7 +121,6 @@
 
   /* Start */
   const given = fromAddress(); if (given) { s = given; write(s); } else { const kept = read(); if (kept) s = kept; } // The browser may restore answers after "back".
-  if (!C.approved) for (const x of $$('[data-draft]', calc)) x.hidden = false;
   draw(); calc.classList.add('ready'); try { history.replaceState({step: 0}, ''); } catch { /* As above. */ }
   // A shared link opens the result only when its scope is still valid. Otherwise the page says so and starts from the beginning.
   if (given) { if (location.hash === '#wycena') go(steps.length - 1, {push: false, focus: false}); } else if (new URLSearchParams(location.search).has('w')) $('[data-stale]', calc).hidden = false;

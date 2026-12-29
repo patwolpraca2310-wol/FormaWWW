@@ -86,6 +86,7 @@ test('stylesheets: every rule is complete',()=>{
 test('drafts are marked on the page until they are approved',()=>{
   for(const file of pages.filter(f=>f.startsWith('poradnik')))assert.equal(/class="draft"/.test(src.get(file)),!APPROVED.articles,file);
   assert.equal(src.get('polityka-prywatnosci.html').includes('Projekt zmian'),!APPROVED.privacy);assert.equal(src.get('regulamin.html').includes('Projekt zmian'),!APPROVED.terms);
+  assert.equal(src.get('kalkulator-wyceny.html').includes('tawki robocze'),!FormaPricing.CONFIG.approved);
 });
 test('calculator: every element its script looks for exists once and no state attribute has the same name',()=>{
   const js=read('js/calculator.js'),html=strip(src.get('kalkulator-wyceny.html')),wanted=new Set([...js.matchAll(/(?<!\$)\$\('\[(data-[a-z-]+)\]', calc\)/g)].map(m=>m[1]));assert.ok(wanted.size>12);

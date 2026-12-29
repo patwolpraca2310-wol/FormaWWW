@@ -51,7 +51,7 @@ const rates = [
   ['Opieka po publikacji', 'Miesięcznie, w uzgodnionym zakresie.', range(all(C.care))],
   ['Krótki termin', 'Praca poza kolejnością, jeżeli termin jest realny. Dotyczy prac jednorazowych.', `+ ${percent(C.term.szybko[0])} do ${percent(C.term.szybko[1])}%`]
 ];
-const draft = '<p class="draft" data-draft hidden>Stawki robocze, przed zatwierdzeniem przez właściciela.</p>', tax = TAX ? `<p class="note">${TAX}</p>` : '';
+const draft = C.approved ? '' : '<p class="draft">Stawki robocze, przed zatwierdzeniem przez właściciela.</p>', tax = TAX ? `<p class="note">${TAX}</p>` : '';
 
 export default {
   title: 'Ile kosztuje strona internetowa? Kalkulator wyceny | FormaWWW',
@@ -86,7 +86,7 @@ ${contactFields('calc', {website: ' data-site-address'})}
 <section class="step done-step" data-sent aria-labelledby="done-t" hidden><h2 id="done-t" tabindex="-1" data-done-title>Dziękuję, zakres dotarł</h2><p class="lead" data-done-text></p>
 <h3>Zapisany zakres</h3><dl class="done-list" data-done-list></dl>
 <div class="actions">${button('index.html', 'Wróć na stronę główną')}${button('poradnik.html', 'Zajrzyj do poradnika', 'line')}</div></section>
-<div class="calc-nav"><button class="calc-back" type="button" data-back hidden>Wstecz</button><p class="calc-mini" aria-hidden="true"><span><span data-count>Krok 1 z ${STEPS.length}</span><span class="calc-mini-draft" data-draft hidden>, stawki robocze</span></span><b data-sum></b></p><button class="button calc-next" type="button" data-next><span class="calc-next-long">Dalej: <span data-next-name>Wygląd</span></span></button></div></div>
+<div class="calc-nav"><button class="calc-back" type="button" data-back hidden>Wstecz</button><p class="calc-mini" aria-hidden="true"><span><span data-count>Krok 1 z ${STEPS.length}</span>${C.approved ? '' : '<span>, stawki robocze</span>'}</span><b data-sum></b></p><button class="button calc-next" type="button" data-next><span class="calc-next-long">Dalej: <span data-next-name>Wygląd</span></span></button></div></div>
 </div>
 <div class="calc-stage" data-own-act><img class="calc-still" src="assets/images/znak-zl.webp" width="1100" height="900" alt="" loading="lazy" decoding="async"><canvas aria-hidden="true" data-engine="${bare('js/pillars.js')}" data-signs="${bare('js/signs.js')}" data-signs-small="${bare('js/signs-small.js')}" data-shapes="${bare('js/shapes.js')}" data-scene="${bare('js/calculator-scene.js')}"></canvas><div class="calc-turn" aria-hidden="true"></div><p class="calc-tag" aria-hidden="true"></p>
 <div class="calc-price"><p class="calc-label">Orientacyjnie</p><p class="calc-sum" data-sum></p><p class="calc-month" data-monthly hidden></p>${tax}${draft}</div></div>
