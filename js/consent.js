@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const KEY = 'formawww.consent';
-  const VERSION = 1;
+  const VERSION = 2; // 2: named events (inquiry, contact, calculator) were added, so everyone is asked again.
   const TTL = 180 * 24 * 60 * 60 * 1000;
   const banner = document.querySelector('[data-consent-banner]');
   const dialog = document.querySelector('[data-consent-dialog]');
@@ -47,6 +47,7 @@
     if (document.activeElement?.closest('[hidden]')) document.querySelector('main')?.focus({preventScroll:true});
     status.textContent = (analytics ? 'Analityka włączona za Twoją zgodą.' : 'Analityka wyłączona.') +
       (saved ? ' Decyzję możesz zmienić w ustawieniach cookies.' : ' Przeglądarka nie pozwala zapamiętać wyboru. Obowiązuje on tylko na tej stronie.');
+    window.setTimeout?.(() => { status.textContent = ''; }, 7000);
   }
   function open(event) {
     event?.preventDefault();
@@ -73,4 +74,31 @@
     if (document.visibilityState === 'visible') refresh();
   });
   apply(read());
+
+  // The banner steps aside while it would cover a main button, a form field or a footer
+  // link. Consent itself is untouched: no choice means no analytics, visible or not.
+  if (typeof IntersectionObserver !== 'undefined' && typeof ResizeObserver !== 'undefined') {
+    const targets = document.querySelectorAll('main .button, main button, main input, main select, main textarea, .footer a');
+    const covered = new Set();
+    let observer = null;
+    const update = () => banner.toggleAttribute('data-yield', covered.size > 0 && !banner.contains(document.activeElement));
+    const watch = () => {
+      observer?.disconnect();
+      covered.clear();
+      if (banner.hidden) return;
+      const box = banner.getBoundingClientRect();
+      const page = document.documentElement;
+      const inset = [box.top - 8, page.clientWidth - box.right - 8, window.innerHeight - box.bottom - 8, box.left - 8]
+        .map(value => -Math.max(0, Math.floor(value)) + 'px').join(' ');
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) entry.isIntersecting ? covered.add(entry.target) : covered.delete(entry.target);
+        update();
+      }, {rootMargin:inset});
+      targets.forEach(target => observer.observe(target));
+    };
+    banner.setAttribute('data-yield', ''); // No flash over a button before the first check.
+    banner.addEventListener('focusout', () => setTimeout(update));
+    window.addEventListener('resize', watch, {passive:true});
+    new ResizeObserver(watch).observe(banner);
+  }
 })();

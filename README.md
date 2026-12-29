@@ -1,29 +1,84 @@
-# FormaWWW
+# FormaWWW 2.0
 
-Statyczny serwis HTML/CSS/JS. Zaakceptowana wizualnie wersja V6 przeniesiona do projektu lokalnego 4 listopada 2026. Nie opublikowano zmian.
+Statyczny serwis HTML, CSS i JavaScript bez bibliotek. Strony składa mały własny skrypt w Node, bez zależności z internetu. Serwis działa na GitHub Pages. Zgłoszenia z formularza i kalkulatora przyjmuje osobny Cloudflare Worker (katalog `worker`).
 
-## Podgląd i testy
+## Podgląd
+
+Każdą stronę można otworzyć dwuklikiem. Wygodniej uruchomić mały serwer:
 
 ```powershell
 python -m http.server 4197 --bind 127.0.0.1
-python scripts/audit.py
+```
+
+Adres: http://127.0.0.1:4197/. Nie wysyłaj prawdziwego formularza z podglądu, bo adres Workera jest produkcyjny.
+
+## Jak zmieniać treść
+
+Pliki HTML w katalogu głównym i w `poradnik` są gotowym wynikiem. Nie edytuj ich ręcznie. Źródła są w `_src`, którego GitHub Pages nie publikuje.
+
+| Co | Gdzie |
+| --- | --- |
+| Dane firmy, zdjęcie, doświadczenie, zatwierdzenia | `_src/config.mjs` |
+| Cennik kalkulatora, wspólny dla strony i Workera | `js/pricing.js` |
+| Treść podstron | `_src/pages` |
+| Artykuły poradnika | `_src/articles.mjs` |
+| Nagłówek, stopka, metadane, dane strukturalne | `_src/layout.mjs` |
+
+```powershell
+node _src/build.mjs            # zapisuje strony, sitemap.xml i site.webmanifest
+node _src/build.mjs --check    # sprawdza, czy zapisane strony odpowiadają źródłom
+node _src/build.mjs --release  # odmawia, dopóki właściciel nie zatwierdzi wszystkich treści, potem zapisuje strony do publikacji
+```
+
+Adresy plików CSS i JS zawierają skrót treści, więc po zmianie przeglądarka pobiera nową wersję.
+
+## Zatwierdzenia przed publikacją
+
+Polityka, regulamin i artykuły mają na stronie widoczną etykietę wersji roboczej. Teksty podstron też czekają na zatwierdzenie, ale bez etykiety. Etykiety znikają, a wersja do publikacji daje się zbudować dopiero po ustawieniu wartości `true` w `APPROVED` (`_src/config.mjs`) oraz pola `tax` w `js/pricing.js`.
+
+Stawki kalkulatora są przyjęte (`approved: true`). Pole `tax` opisuje status podatkowy firmy:
+
+| Wartość | Co widzi klient |
+| --- | --- |
+| `'zwolnienie'` | te same kwoty z informacją, że VAT nie jest doliczany (stan obecny) |
+| `'vat'` | kwoty brutto z doliczonym 23% VAT, a w wyniku kalkulatora także netto |
+| `null` | nic o podatku, publikacja jest zablokowana |
+
+Klauzula o orientacyjnym charakterze wyceny jest zapisana raz, w stałej `NOTICE`, i stoi przy każdej cenie na stronie.
+
+Zdjęcie właściciela wpisuje się w `OWNER.photo`, a potwierdzone doświadczenie w `OWNER.experience`. Dopóki pola są puste, strona pokazuje znak F i nie podaje żadnych deklaracji.
+
+## Testy
+
+```powershell
+node --test tests/*.test.mjs
 cd worker
 node --test test/*.test.mjs
 node tools/check-setup.mjs --activation
 ```
 
-Podgląd: http://127.0.0.1:4197/
+Testy nie łączą się z siecią i nie wysyłają wiadomości. Sprawdzają między innymi zgodność stron ze źródłami, odnośniki, metadane, dane strukturalne, cennik i kalkulator, zgody, analitykę, formularz oraz kod Workera.
 
-Nie wysyłaj prawdziwego formularza podczas lokalnego przeglądu. Formularz posiada rzeczywisty endpoint i produkcyjny kontroler. Testy Node używają atrap transportu i bazy w pamięci, nie wysyłają maili.
+## Najważniejsze pliki
 
-## Pliki
+| Plik | Rola |
+| --- | --- |
+| `js/pillars.js` | silnik 3D (WebGL2) używany przez wszystkie strony |
+| `js/home-scene.js`, `js/sign-scene.js`, `js/calculator-scene.js` | sceny strony głównej, podstron i kalkulatora |
+| `js/demo.js`, `js/service.js` | demonstracje działające w przeglądarce |
+| `js/calculator.js` | kroki kalkulatora, wynik i adres z odpowiedziami |
+| `js/contact-form.js`, `js/contact-transport.js` | formularz i połączenie z Workerem |
+| `js/consent.js`, `js/analytics.js`, `assets/analytics/frame.html` | zgody i analityka, która działa dopiero po zgodzie i tylko na formawww.pl |
+| `css/print.css` | wersja do druku |
 
-Osiem publicznych HTML: index, oferta, o-formawww, kontakt, dziekujemy, 404, polityka-prywatnosci, regulamin. Wspólne css/style.css, css/pages.css i css/responsive.css. js/main.js oraz js/details.js obsługują UI. js/contact-form.js zawiera wydzielony oryginalny kontroler formularza, js/contact-transport.js zachowany transport. Backend pozostaje w worker/. Brak zależności frontendowych.
+Bez WebGL, bez JavaScriptu i przy ograniczonych animacjach strony pokazują gotowe obrazy zamiast scen 3D. Kalkulator i wysyłka formularza wymagają JavaScriptu.
 
-## Stan przed publikacją
+## Wdrożenie
 
-Zachowano zastane noindex i robots.txt z Disallow: /. Test audit.py --production będzie zgłaszał tę celową blokadę. Nie skopiowano robots z preview. Otwieranie indeksacji wymaga osobnego kroku; Dziękujemy i 404 mają nadal pozostać noindex. Sitemap zachowuje sześć adresów docelowych.
+Kolejność i wycofanie opisuje [worker/DEPLOYMENT.md](worker/DEPLOYMENT.md): sekcja 7 dotyczy publikacji wersji 2.0, a sekcja 6 bazy i kolejki zgłoszeń.
 
-Polityka prywatności i Regulamin mają zaakceptowaną oprawę, ale wymagają osobnego finalnego sprawdzenia treści przed pełnym uruchomieniem. Nie dodano analityki, chatbota ani dodatkowych cookies.
+## Źródła i licencje
 
-Konfiguracja domeny CNAME, backend Workera, D1, Resend i sekrety nie zostały zmienione. Nie przeprowadzono zdalnej próby wysyłki. Szczegóły w docs/przeniesienie-v6.md.
+- Fonty Anybody i Manrope: licencja SIL Open Font License, treść w `assets/fonts`.
+- Rzeźba terenu na mapie: Terrain Tiles (Mapzen) na podstawie danych programu Copernicus (EU-DEM) oraz SRTM i GMTED2010 (USGS). Granice: Natural Earth. Pełna informacja jest w stopce strony głównej.
+- Grafiki i zdjęcia w demonstracjach powstały komputerowo na potrzeby tej strony. Nie pokazują realizacji dla klientów.

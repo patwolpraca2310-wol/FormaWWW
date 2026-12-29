@@ -1,6 +1,12 @@
 # Wdrożenie: GitHub Pages → Worker Free → Resend → OVH
 
-Ta instrukcja zastępuje wersję dla Cloudflare Email Sending. Nie używamy bindingu EMAIL ani płatnego planu Workers. Wysyłka pozostaje wyłączona, ID D1 i endpoint frontendu są placeholderami. Niczego nie wdrożono, nie zmieniono DNS, nie wykonano commit/push ani prawdziwego testu maila. Etapy zdalne wymagają osobnej zgody.
+Ta instrukcja zastępuje wersję dla Cloudflare Email Sending. Nie używamy bindingu EMAIL ani płatnego planu Workers. Etapy zdalne wymagają osobnej zgody.
+
+**Formularz jest już uruchomiony.** `wrangler.jsonc` zawiera prawdziwe ID bazy i `FORM_ENABLED=true`, a strona prawdziwy adres Workera. Każde `wrangler deploy` z tego katalogu publikuje więc działającą wysyłkę.
+
+- Sekcje 1–5 opisują pierwsze uruchomienie i przydadzą się tylko przy odtwarzaniu od zera. Nie wykonuj ich na działającym formularzu.
+- Sekcja 6 opisuje przejście na wersję z trwałą kolejką.
+- Sekcja 7 opisuje pełną kolejność publikacji FormaWWW 2.0.
 
 ## 1. Resend — konto i subdomena
 
@@ -21,7 +27,7 @@ Po aktywacji strefy i sprawdzeniu strony oraz poczty OVH otwórz **formawww.pl �
 
 `send.send` jest celowe: pierwsze send oznacza return-path, drugie należy do subdomeny nadawcy. Nie wpisuj tych rekordów pod `@` ani nie przenoś ich pod samo `send`.
 
-**Indywidualny DKIM i regionalny serwer MX nie są jeszcze znane.** Skopiuj je dopiero z własnego panelu; nie wpisuj `<region>` ani przykładowych kluczy. Panel jest źródłem prawdy również dla selektora, liczby i typu rekordów. Przy zmianie return-path zmienią się nazwy. [DNS Resend w Cloudflare](https://resend.com/docs/guides/dns/cloudflare), [domyślny return-path](https://resend.com/changelog/custom-return-path).
+**Stan sprawdzony 29.12.2026: rekordy są ustawione.** DKIM ma własny klucz, a `send.send` jest rekordem CNAME na `send.forge.rmta.net`. To infrastruktura Resend o nazwie Forge, która sama podaje SPF i serwer MX dla zwrotów, więc osobnych rekordów z tabeli nie trzeba dodawać. Przy każdej zmianie kopiuj wartości wyłącznie z panelu Resend: on jest źródłem prawdy dla selektora, liczby i typu rekordów. Przy zmianie return-path zmienią się nazwy. [DNS Resend w Cloudflare](https://resend.com/docs/guides/dns/cloudflare), [domyślny return-path](https://resend.com/changelog/custom-return-path).
 
 Nowy MX dotyczy tylko zwrotów pod `send.send.formawww.pl`. **Nie zmieniaj istniejących MX OVH, SPF/DKIM/DMARC domeny głównej ani rekordów GitHub Pages.** Nie dodawaj MX Receiving Resend. W razie istniejącego rekordu pod nową nazwą najpierw sprawdź konflikt; nie nadpisuj go. TXT/MX nie są proxy HTTP; ewentualny dodatkowy CNAME ustaw jako DNS only.
 
@@ -38,14 +44,14 @@ W Resend: **API Keys → Create API Key**, nazwa np. `FormaWWW contact`, uprawni
 | `RESEND_API_KEY` | Rzeczywisty klucz Resend o ograniczonych uprawnieniach. |
 | `ABUSE_SECRET` | Minimum 32 losowe znaki; jeśli już istnieje, zachowaj go. Zmiana wpływa na ochronę przed powtórzeniami. |
 
-Jawne ustawienia w konfiguracji: `FROM_EMAIL=formularz@send.formawww.pl`, `ALLOWED_ORIGINS=https://formawww.pl`, `FORM_ENABLED=false` i ID bazy. Nadawca jest już ustawiony lokalnie, ale to nie potwierdza weryfikacji Resend. Nie potrzeba SMTP OVH.
+Jawne ustawienia w konfiguracji: `FROM_EMAIL=formularz@send.formawww.pl`, `ALLOWED_ORIGINS=https://formawww.pl`, `FORM_ENABLED` (przy pierwszym uruchomieniu `false`, w repozytorium jest już `true`) i ID bazy. Nadawca jest już ustawiony lokalnie, ale to nie potwierdza weryfikacji Resend. Nie potrzeba SMTP OVH.
 
 ## 4. Komendy — etapami, po osobnych zgodach
 
 ### Lokalnie
 
 ```powershell
-Set-Location -LiteralPath 'C:\Users\Patryk\Desktop\Kody strona  - FormaWWW\worker'
+Set-Location -LiteralPath "$HOME\Desktop\Kody strona  - FormaWWW\worker"
 npm.cmd test
 npm.cmd run check
 ```
@@ -73,9 +79,11 @@ npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --file=schema.sql
 npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --command "SELECT name FROM sqlite_master WHERE type='table' AND name='contact_submissions';"
 ```
 
-Schemat nie zmienił się przy zamianie poczty; nie trzeba czyścić D1 ani migrować danych. CONTACT_DB, oba limitery i Cron pozostają. Namespace ID limitów nie powinny kolidować z innymi projektami.
+Plik `schema.sql` służy tylko do nowej, pustej bazy. Istniejącą bazę produkcyjną zmienia wyłącznie migracja z sekcji 6. CONTACT_DB, oba limitery i Cron pozostają. Namespace ID limitów nie powinny kolidować z innymi projektami.
 
-### Pierwsza publikacja — wysyłka nadal false
+### Pierwsza publikacja — z wyłączoną wysyłką
+
+Najpierw zmień w `wrangler.jsonc` wartość `FORM_ENABLED` na `"false"`. W repozytorium jest `"true"`, więc bez tej zmiany pierwsze wdrożenie od razu włączyłoby formularz.
 
 ```powershell
 npm.cmd run check:deployment
@@ -128,7 +136,7 @@ Logi w osobnym terminalu, zakończenie Ctrl+C:
 npx.cmd wrangler@4 tail formawww-contact --format pretty
 ```
 
-Kod nie loguje sekretów ani treści. Nie publikuj logów z metadanymi. Nie dodawaj logowania Authorization. Przechowywane logi Workers pozostają wyłączone (`observability.enabled=false`).
+Kod nie loguje sekretów ani treści. Nie publikuj logów z metadanymi. Nie dodawaj logowania Authorization. Logi Workers są włączone, ale z `invocation_logs=false`: zapisują się komunikaty kodu (etykiety i liczniki), bez danych poszczególnych żądań.
 
 ## 5. Ręczne decyzje i granice
 
@@ -136,4 +144,105 @@ Właściciel zakłada konto, wybiera region, dodaje wygenerowane DNS, weryfikuje
 
 Kod można przygotować bez konta. Po autoryzacji D1 i wyłączony Worker nie zależą od propagacji własnej domeny. DNS wymaga aktywnej strefy, a produkcyjna poczta — Verified w Resend i ważnego klucza. Cloudflare Email Sending nie jest etapem tej procedury.
 
-Wyłączenie awaryjne: FORM_ENABLED=false i uzgodnione `npx.cmd wrangler@4 deploy`. Nie usuwaj rezerwacji po timeoutach. Po wyczerpaniu darmowych limitów poczekaj na reset lub zatrzymaj wysyłkę; nie aktywuj płatnego planu bez zgody.
+Wyłączenie awaryjne: FORM_ENABLED=false i uzgodnione `npx.cmd wrangler@4 deploy`. Zgłoszenia zapisane wcześniej w kolejce będą nadal wysyłane. Nie usuwaj rezerwacji po timeoutach. Po wyczerpaniu darmowych limitów poczekaj na reset lub zatrzymaj wysyłkę; nie aktywuj płatnego planu bez zgody.
+
+## 6. Aktualizacja do wersji z trwałą kolejką
+
+Stan: przygotowane i sprawdzone lokalnie, **niewdrożone**. Każdy krok wymaga zgody właściciela. Kolejność jest istotna.
+
+1. **Polityka prywatności.** Nowa wersja przechowuje zaszyfrowaną treść zgłoszenia do czasu dostarczenia, najwyżej 30 dni od wysłania formularza. Obecna polityka tego nie opisuje. Zaktualizowany tekst musi być opublikowany przed wdrożeniem Workera.
+2. **Kopia bazy**, zapisana poza repozytorium:
+
+```powershell
+npx.cmd wrangler@4 d1 export CONTACT_DB --remote --output="$HOME\Desktop\formawww-d1-przed-migracja.sql"
+```
+
+3. **Migracja, jeden raz.** Najpierw sprawdź kolumny. Jeżeli lista zawiera już `payload`, pomiń drugie polecenie.
+
+```powershell
+npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --command "PRAGMA table_info(contact_submissions)"
+npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --file=migrations/0001_durable_outbox.sql
+```
+
+Migracja tylko dodaje kolumny i indeksy. Dotychczasowy Worker działa na zmienionej tabeli.
+
+4. **Worker.** Sekrety `ABUSE_SECRET` i `RESEND_API_KEY` pozostają bez zmian. Pierwsze polecenie pokazuje wdrożenia: **zapisz identyfikator obecnej wersji (Version ID)**, bo tylko z nim wycofanie na pewno trafi we właściwą wersję.
+
+```powershell
+npx.cmd wrangler@4 deployments list
+npm.cmd test
+npm.cmd run check:activation
+npx.cmd wrangler@4 deploy
+```
+
+5. **Kontrola.** W panelu Workera sprawdź dwa harmonogramy (`17 * * * *` i `*/10 * * * *`) oraz brak błędów w Cron Events. Bezpłatny plan dopuszcza 5 harmonogramów na konto.
+6. **Strona.** Jeżeli wdrażasz samą kolejkę, opublikuj frontend po Workerze. Przy publikacji FormaWWW 2.0 obowiązuje kolejność z sekcji 7: najpierw strona z nową polityką, tego samego dnia Worker. Stara strona działa z nowym Workerem i odwrotnie, więc krótka różnica wersji nie przerywa działania formularza.
+
+### Niedostarczone zgłoszenia
+
+Prawidłowe zgłoszenie jest szyfrowane i zapisywane w D1 przed pierwszą próbą wysyłki. Po potwierdzeniu przez Resend treść jest od razu kasowana. Nieudana wysyłka jest ponawiana po 10 i 30 minutach, 2, 6, 12, 24 i 24 godzinach. Potem zgłoszenie czeka na decyzję, a po 30 dniach od wysłania formularza zostaje usunięte.
+
+Po trzech nieudanych próbach przychodzi najwyżej jeden mail dziennie z ostrzeżeniem. **Gdy nie działa samo Resend, ostrzeżenie też nie dojdzie.** Wtedy problem widać w Cloudflare: Workers & Pages → formawww-contact → Logs, wpisy `contact_queue`.
+
+Stan kolejki, bez danych osobowych:
+
+```powershell
+npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --command "SELECT status, attempts, COUNT(*) AS liczba, datetime(MIN(created_at)/1000,'unixepoch') AS najstarsze_utc FROM contact_submissions WHERE payload IS NOT NULL GROUP BY status, attempts"
+```
+
+Po usunięciu przyczyny (domena, klucz lub limit w Resend) przywróć wysyłkę. Zgłoszenia wyjdą w najbliższych cyklach co 10 minut, po maksymalnie 5 na cykl:
+
+```powershell
+npx.cmd wrangler@4 d1 execute CONTACT_DB --remote --command "UPDATE contact_submissions SET attempts=0, next_attempt_at=0 WHERE payload IS NOT NULL AND status<>'pending'"
+```
+
+Resend rozpoznaje powtórzenie przez 24 godziny. Jeżeli wcześniejsza próba miała status `uncertain`, późniejsza wysyłka może dać drugi egzemplarz tego samego maila. To celowy wybór: lepszy duplikat niż utracone zapytanie.
+
+### Zmiana ABUSE_SECRET
+
+Klucz szyfrowania powstaje z `ABUSE_SECRET`. Po jego zmianie zgłoszeń z kolejki nie da się odczytać. Najpierw sprawdź, czy kolejka jest pusta.
+
+### Wycofanie
+
+1. Sprawdź stan kolejki. Poprzedni Worker nie wysyła zapisanych zgłoszeń, więc jeżeli poczta działa, poczekaj, aż kolejka będzie pusta. Jeżeli poczta nie działa, kolejka się nie opróżni: zgłoszenia zostaną zaszyfrowane w bazie i wyjdą dopiero, gdy nowy Worker wróci, najpóźniej 30 dni od wysłania formularza.
+2. Przywróć w Cloudflare wersję zapisaną przed wdrożeniem:
+
+```powershell
+npx.cmd wrangler@4 rollback <identyfikator-wersji>
+```
+
+Zawsze podawaj identyfikator. Bez niego polecenie wraca do wdrożenia tuż przed ostatnim, a po zmianie sekretu albo awaryjnym wyłączeniu może to być znowu nowy kod. Nie wdrażaj ponownie starego kodu z gałęzi `main`: jego główny plik eksportuje stałe, a obecne środowisko Cloudflare takiego Workera nie uruchamia (sprawdzone lokalnie, workerd 1.20261012.1). Migracji nie trzeba cofać.
+
+## 7. Publikacja FormaWWW 2.0
+
+Stan: przygotowana lokalnie, **niewdrożona**. Wersja 2.0 zmienia jednocześnie stronę, politykę prywatności, regulamin i Workera (kalkulator, pole `quote`). Każdy krok zdalny wymaga zgody właściciela.
+
+1. **Zatwierdzenia.** Właściciel potwierdza status podatkowy (pole `tax` w `js/pricing.js`), politykę, regulamin, artykuły i teksty (`_src/config.mjs`). Stawki są już przyjęte. Uzupełnij datę dokumentów w `UPDATED` na dzień publikacji.
+2. **Budowa i testy.** Pierwsze polecenie sprawdza zgody, a potem składa strony bez dopisków „do zatwierdzenia”. Jeżeli czegoś brakuje, odmówi i niczego nie zapisze.
+
+```powershell
+node _src/build.mjs --release
+node --test tests/*.test.mjs
+Set-Location worker
+npm.cmd test
+npm.cmd run check:activation
+```
+
+3. **Kopia bazy i migracja**: kroki 2 i 3 z sekcji 6. Dotychczasowy Worker działa po migracji bez zmian.
+4. **Strona.** Połącz gałąź z `main` i opublikuj. Razem ze stroną wchodzi nowa polityka. Kalkulator działa także ze starszym Workerem: zakres przychodzi wtedy jako treść wiadomości.
+5. **Worker, tego samego dnia**: kroki 4 i 5 z sekcji 6.
+6. **Próba na żywo.** Wyślij jedno zgłoszenie z formularza i jedno z kalkulatora. Sprawdź treść maila, Reply-To, kwoty i podziękowanie.
+7. **Po publikacji.** W Search Console wyślij `sitemap.xml` i sprawdź indeksowanie nowych podstron. W GA4 oznacz `generate_lead` jako kluczowe zdarzenie.
+
+### Wycofanie FormaWWW 2.0
+
+Cofnij oba elementy: **najpierw Workera** według części „Wycofanie” z sekcji 6, **potem stronę**. Cofnięta strona działa z nowym Workerem, ale razem z nią wraca poprzednia polityka prywatności. Mówi ona, że baza nie przechowuje treści wiadomości, a nowy Worker przechowuje ją zaszyfrowaną do czasu dostarczenia. Sama strona cofnięta na dłużej podawałaby więc nieprawdę.
+
+Stronę cofa nowy commit przywracający pliki sprzed połączenia, bez przepisywania historii:
+
+```powershell
+git switch main
+git revert -m 1 <commit-połączenia>
+```
+
+Jeżeli połączenie było bez commita łączącego (fast-forward), użyj `git revert --no-commit 2798cd5..HEAD`, a potem `git commit`. Bazy nie trzeba przywracać z kopii.

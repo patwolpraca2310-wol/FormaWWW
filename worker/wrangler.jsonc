@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "formawww-contact",
-  "main": "src/index.mjs",
+  "main": "src/entry.mjs",
   "compatibility_date": "2026-10-17",
   "workers_dev": true,
   "preview_urls": false,
@@ -29,6 +29,6 @@
       "simple": {"limit": 30, "period": 60}
     }
   ],
-  "triggers": {"crons": ["17 * * * *"]},
-  "observability": {"enabled": false}
+  "triggers": {"crons": ["17 * * * *", "*/10 * * * *"]},
+  "observability": {"enabled": true, "logs": {"enabled": true, "invocation_logs": false}}
 }

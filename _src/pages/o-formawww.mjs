@@ -1,0 +1,51 @@
+import {top, button, closing, more} from '../layout.mjs';
+import {brandNode, personNode, urlOf} from '../lib.mjs';
+import {portrait, experience} from '../owner.mjs';
+const FILE = 'o-formawww.html', rules = [
+  ['Najpierw zrozumienie', 'Do kogo mówimy, co jest dla niego ważne i jaki krok ma zrobić dalej. Dopiero wokół tych odpowiedzi układam treść, projekt i technologię.'],
+  ['Telefon to nie dodatek', 'Kompozycję, długość tekstów i obsługę dopasowuję do małego ekranu. Sprawdzam też obsługę klawiaturą i czytelność.'],
+  ['Mniej zbędnego ciężaru', 'Zdjęcia, skrypty i efekty dobieram do zadania. Animacja ma wspierać odbiór, a nie opóźniać dostęp do oferty.'],
+  ['Podstawa widoczności', 'Porządkuję nagłówki, kod i linkowanie. Techniczne SEO jest fundamentem, a rozwój widoczności wymaga dalszej pracy.']
+];
+export default {
+  title: 'O FormaWWW: kto projektuje i tworzy Twoją stronę | FormaWWW',
+  description: 'FormaWWW prowadzi Patryk Wołoszyn. Od pierwszej rozmowy po wdrożenie pracujesz z osobą, która projektuje i tworzy Twoją stronę. Zobacz zasady pracy.',
+  type: 'profile', sign: 'i', css: ['css/service.css', 'css/about.css'], js: ['js/about.js'], trail: [['O FormaWWW', FILE]],
+  schema: [{'@type': 'AboutPage', '@id': urlOf(FILE) + '#o-marce', url: urlOf(FILE), mainEntity: {'@id': 'https://formawww.pl/#patryk-woloszyn'}}, brandNode(), personNode()],
+  body: `${top({title: 'Ty znasz swoją firmę, ja zrobię z tego stronę', lead: 'Nazywam się Patryk Wołoszyn. Prowadzę FormaWWW i osobiście odpowiadam za każdy projekt, od pierwszej rozmowy po wdrożenie.', actions: button('kontakt.html#formularz', 'Umów bezpłatną konsultację'), trail: [['O FormaWWW', FILE]], sign: 'i'})}
+
+<section class="band white edge owner" aria-labelledby="one-title">
+${portrait}
+<div class="owner-text"><h2 id="one-title">Bez pośredników i głuchego telefonu</h2>
+<p class="lead">Rozmawiasz z tą samą osobą, która układa treść, projektuje i tworzy stronę. Ustalenia nie giną po drodze.</p>
+<h3>Co to zmienia dla Ciebie</h3>
+<ul class="ticks"><li>Opowiadasz o firmie raz, a nie każdemu po kolei.</li><li>Na pytanie odpowiada ktoś, kto zna projekt od środka.</li><li>Zmianę zakresu, ceny lub terminu uzgadniamy, zanim ją wprowadzę.</li></ul></div>
+</section>
+${experience}
+<section class="band paper" id="podejscie" aria-labelledby="rules-title">
+<div class="head"><h2 id="rules-title">Wygląd ma przyciągać, a całość pomagać firmie</h2><p>Cztery zasady, do których wracam przy każdej decyzji projektowej.</p></div>
+<dl class="pairs">${rules.map(([n, t]) => `<div><dt>${n}</dt><dd>${t}</dd></div>`).join('')}</dl>
+</section>
+
+<section class="band dark proof" aria-labelledby="proof-title">
+<div class="head"><h2 id="proof-title">Sprawdź mnie na tej stronie</h2><p>Zamiast obietnic masz przed sobą działającą stronę FormaWWW. Możesz ją zbadać w kilka minut.</p></div>
+<div class="proof-row">
+<ol class="proof-list">
+<li><h3>Policz cenę</h3><p><a href="kalkulator-wyceny.html">Kalkulator</a>, układ i trójwymiarowe znaki powstały specjalnie dla tej strony.</p></li>
+<li><h3>Zmień szerokość okna</h3><p>Układ się dopasuje, zamiast się zmniejszyć. Na telefonie zobaczysz inne ułożenie niż na komputerze.</p></li>
+<li><h3>Odłóż mysz</h3><p>Całą stronę przejdziesz klawiszem Tab, a linki i przyciski uruchomisz Enterem.</p></li>
+<li><h3>Wyłącz animacje w systemie</h3><p>Strona to uszanuje. Treść nie zależy od żadnego efektu.</p></li>
+<li><h3>Zmierz szybkość</h3><p>Wpisz adres tej strony w bezpłatnym narzędziu Google. ${more('https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fformawww.pl%2F', 'Otwórz PageSpeed Insights')}</p></li>
+</ol>
+<div class="meter-box" data-measure hidden><p class="meter-label">Zmierzone przed chwilą w Twojej przeglądarce</p>
+<dl><div><dt>Główna treść widoczna po</dt><dd data-m="paint"></dd></div><div><dt>Pobrane dane tej podstrony</dt><dd data-m="weight"></dd></div><div><dt>Pliki cookie</dt><dd data-m="cookies"></dd></div></dl>
+<p class="note">Wynik zależy od Twojego urządzenia i łącza. Nigdzie go nie wysyłam ani nie zapisuję.</p></div>
+</div>
+</section>
+
+<section class="band white say" aria-labelledby="where-title">
+<h2 id="where-title">Z Niemczy, dla firm z całej Polski</h2>
+<div class="prose"><p class="lead">FormaWWW działa z Niemczy na Dolnym Śląsku. Pracuję z firmami z Wrocławia, regionu i każdego innego miejsca w kraju.</p><p>Ustalenia możemy prowadzić przez telefon i e-mail, a projekt oglądasz w swojej przeglądarce. Odległość nie zmienia zakresu ani zasad współpracy.</p><p>${more('oferta.html', 'Zobacz, w czym mogę pomóc')}</p></div>
+</section>
+${closing({title: 'Zacznijmy od tego, czego potrzebuje firma', text: 'Nie musisz znać całego zakresu. Pierwsza rozmowa jest bezpłatna i do niczego nie zobowiązuje.'})}`
+};

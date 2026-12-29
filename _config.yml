@@ -1,0 +1,2 @@
+# GitHub Pages: te pliki zostają w repozytorium, ale nie są publikowane na formawww.pl. Katalog _src pomija się sam.
+exclude: [worker, tests, README.md]

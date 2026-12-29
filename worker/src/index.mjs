@@ -1,8 +1,14 @@
 // No runtime dependencies. Cloudflare supplies D1/rate limits; Resend sends email.
 import {MailDeliveryError, sendViaResend, validResendKey} from './resend.mjs';
+import {digest, networkOf, seal} from './crypto.mjs';
+import {MAX_BACKLOG, MAX_DAILY_PER_NETWORK, MAX_DAILY_PER_SENDER, claim, finish, log, maintain, usage} from './queue.mjs';
+import '../../js/pricing.js'; // One price list for the page, this Worker and the tests; bundled by wrangler.
+const PRICING = globalThis.FormaPricing;
 export const RECIPIENT = 'patryk.woloszyn@formawww.pl';
 export const MAX_BODY_BYTES = 32768;
-const RETENTION_MS = 24 * 60 * 60 * 1000;
+// Tells the form that the inquiry is safely stored although the e-mail is not confirmed.
+// A header keeps the JSON contract unchanged for already cached versions of the site.
+const STORED = Object.freeze({'X-Contact-Stored':'1'});
 const SERVICES = Object.freeze({
   'new-website': 'Nowa strona internetowa', redesign: 'Modernizacja strony',
   maintenance: 'Opieka i rozwój', seo: 'SEO i optymalizacja',
@@ -10,28 +16,41 @@ const SERVICES = Object.freeze({
 });
 const LIMITS = {service: 32, website: 2048, name: 100, company: 160, email: 254, phone: 50, message: 5000, fax_number: 100};
 const EMAIL_PATTERN = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?\.[A-Za-z]{2,63}$/;
-const UNSAFE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/u;
+const UNSAFE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u;
+// Pasted text often carries characters nobody can see: hard spaces, zero-width marks, the glue inside emoji. They are tidied up, not refused.
+const tidy=(text,multiline) => text.replace(/[\u00a0\u202f]/g,' ').replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').replace(/[\u2028\u2029]/g,multiline ? '\n' : ' ').trim().normalize('NFC');
 
 export class HttpError extends Error {
-  constructor(status, code, errors) { super(code); this.status=status; this.code=code; this.errors=errors; }
+  constructor(status, code, errors, headers) { super(code); this.status=status; this.code=code; this.errors=errors; this.headers=headers; }
+}
+
+// Scope from the calculator. Only answers known to the price list pass, so no free text can hide here.
+function readQuote(value) {
+  const amounts=pair => Array.isArray(pair) && pair.length===2 && pair.every(n => Number.isInteger(n) && n>=0 && n<10_000_000);
+  const known=value && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).every(key => ['version','selection','once','monthly'].includes(key));
+  const selection=known ? PRICING.check(value.selection) : null;
+  if (!selection || typeof value.version !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.version) || !amounts(value.once) || !amounts(value.monthly)) throw new HttpError(400,'invalid_quote');
+  return {version:value.version,selection,once:[...value.once],monthly:[...value.monthly]};
 }
 
 export function validate(payload) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new HttpError(400,'invalid_json');
-  if (Object.keys(payload).some(key => !Object.hasOwn(LIMITS,key))) throw new HttpError(400,'unexpected_fields');
+  if (Object.keys(payload).some(key => key!=='quote' && !Object.hasOwn(LIMITS,key))) throw new HttpError(400,'unexpected_fields');
+  const quote=Object.hasOwn(payload,'quote') ? readQuote(payload.quote) : null;
   const data={}, errors={};
   for (const [key,max] of Object.entries(LIMITS)) {
     const value=Object.hasOwn(payload,key) ? payload[key] : '';
     if (typeof value !== 'string') throw new HttpError(400,'invalid_field_type');
-    data[key]=value.trim().normalize('NFC');
+    data[key]=tidy(value,key==='message');
     if (value.length>max || UNSAFE.test(value) || (key!=='message' && /[\r\n\t]/.test(value))) errors[key]='Sprawdź treść i długość tego pola.';
   }
   if (data.fax_number || errors.fax_number) throw new HttpError(400,'spam_rejected');
-  for (const key of ['service','name','email','message']) if (!data[key]) errors[key]='Uzupełnij wymagane pole.';
+  // A complete scope from the calculator says what is needed, so a message is optional there.
+  for (const key of quote ? ['service','name','email'] : ['service','name','email','message']) if (!data[key]) errors[key]='Uzupełnij wymagane pole.';
   if (!Object.hasOwn(SERVICES,data.service)) errors.service='Wybierz usługę z listy.';
   if (!/\p{L}/u.test(data.name)) errors.name='Podaj poprawne imię.';
   if (!EMAIL_PATTERN.test(data.email) || data.email.includes('..')) errors.email='Podaj poprawny adres e-mail.';
-  if (data.message.length<10) errors.message='Napisz co najmniej 10 znaków o swoim zgłoszeniu.';
+  if (!quote && data.message.length<10) errors.message='Napisz co najmniej 10 znaków o swoim zgłoszeniu.';
   if (data.website) {
     try {
       const url=new URL(data.website);
@@ -40,6 +59,7 @@ export function validate(payload) {
   }
   if (data.phone && (!/^[+()\d .-]+$/.test(data.phone) || data.phone.replace(/\D/g,'').length<7 || data.phone.replace(/\D/g,'').length>20)) errors.phone='Sprawdź numer telefonu.';
   if (Object.keys(errors).length) throw new HttpError(422,'validation_failed',errors);
+  if (quote) data.quote=quote; // Ordinary messages keep exactly the same shape and fingerprint as before.
   return data;
 }
 
@@ -53,7 +73,7 @@ function reply(status, data, origin, extra={}) {
   const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin',...extra};
   if (origin) {
     headers['Access-Control-Allow-Origin']=origin;
-    headers['Access-Control-Expose-Headers']='Retry-After';
+    headers['Access-Control-Expose-Headers']='Retry-After, X-Contact-Stored';
   }
   return new Response(status===204 ? null : JSON.stringify(data),{status,headers});
 }
@@ -85,26 +105,55 @@ async function readBody(request, timeoutMs) {
   } finally {clearTimeout(timer); void reader.cancel().catch(()=>{});}
 }
 
-async function digest(secret, value) {
-  const encoder=new TextEncoder();
-  const key=await crypto.subtle.importKey('raw',encoder.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const bytes=await crypto.subtle.sign('HMAC',key,encoder.encode(value));
-  return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
-}
-
-function configured(env) {
+function mailReady(env) {
   const validSecret = typeof env.ABUSE_SECRET === 'string' &&
     env.ABUSE_SECRET.length >= 32 && !/replace|placeholder/i.test(env.ABUSE_SECRET);
   const validSender = env.FROM_EMAIL === 'formularz@send.formawww.pl';
-  const bindingsPresent = typeof env.CONTACT_DB?.prepare === 'function' &&
+  return validSecret && validSender && validResendKey(env.RESEND_API_KEY) &&
+    typeof env.CONTACT_DB?.prepare === 'function';
+}
+
+function configured(env) {
+  return env.FORM_ENABLED === 'true' && mailReady(env) &&
     typeof env.REQUEST_LIMITER?.limit === 'function' &&
     typeof env.SITE_LIMITER?.limit === 'function';
-  return env.FORM_ENABLED === 'true' && validSecret && validSender &&
-    validResendKey(env.RESEND_API_KEY) && bindingsPresent;
+}
+
+// Everything the owner needs before the first call. The price is counted here again: the amounts sent by the browser are only compared.
+function describeQuote({version,selection,once,monthly}) {
+  const e=PRICING.estimate(selection), sum=pair => pair[1] ? PRICING.range(pair) : 'brak';
+  // The inquiry waited in the queue and the price list has changed since. It still arrives: with the answers as stored and the amounts the client saw.
+  if (!e) return {total:'zakres z wcześniejszego cennika', lines:[
+    'ORIENTACYJNA WYCENA', `Kwoty, które widział klient (cennik ${version}): ${sum(once)}, miesięcznie: ${sum(monthly)}`, 'Obecny cennik nie ma już części tych opcji, więc kwoty nie są przeliczone.',
+    '', 'ZAKRES', ...Object.entries(selection).map(([key,value]) => {
+      const text=PRICING.TEXT[key], name=option => text?.options?.[option]?.[0] || String(option);
+      return `${text?.label || key}: ${Array.isArray(value) ? value.map(name).join(', ') || 'bez dodatków' : name(value)}`;
+    }),
+  ].map(line => line.replaceAll('\u00a0',' '))};
+  const same=[...once,...monthly].join()===[...e.once,...e.monthly].join();
+  const total=e.individual ? 'wycena indywidualna' : [e.once[1] ? PRICING.range(e.once) : '', e.monthly[1] ? PRICING.range(e.monthly)+' miesięcznie' : ''].filter(Boolean).join(' oraz ') || 'nie wybrano usługi';
+  return {total, lines:[
+    'ORIENTACYJNA WYCENA', `Jednorazowo: ${e.individual ? 'wycena indywidualna, pozostałe pozycje: ' : ''}${sum(e.once)}`, `Miesięcznie: ${sum(e.monthly)}`, ...(PRICING.netto(e) ? [`Netto: ${PRICING.netto(e)}`] : []),
+    `Cennik: ${e.version}${PRICING.CONFIG.approved ? '' : ', stawki robocze, niezatwierdzone'}${PRICING.TAX ? '. '+PRICING.TAX : ''}`,
+    ...(same ? [] : [`Uwaga: klient widział na stronie inne kwoty (cennik ${version}): ${sum(once)}, miesięcznie: ${sum(monthly)}`]),
+    '', 'ZAKRES', ...PRICING.describe(selection).map(([label,value]) => `${label}: ${value}`),
+    '', 'SKŁADNIKI', ...e.items.map(([name,from,to,month]) => `- ${name}: ${PRICING.range([from,to])}${month ? ' miesięcznie' : ''}`), ...(e.rush ? ['- Krótszy termin: doliczony do sumy'] : []),
+  ].map(line => line.replaceAll('\u00a0',' '))};
 }
 
 // Resend REST fields; receiving mail and the existing MX records stay with OVH.
 function buildEmail(data, sender) {
+  if (data.quote) {
+    const {total,lines}=describeQuote(data.quote);
+    return {
+      to: [RECIPIENT],
+      from: `FormaWWW <${sender}>`,
+      reply_to: data.email,
+      subject: `FormaWWW: kalkulator, ${SERVICES[data.service]}, ${total.replaceAll('\u00a0',' ')}`,
+      text: ['Zapytanie z kalkulatora wyceny', '', 'KONTAKT', `Imię: ${data.name}`, `Firma: ${data.company || 'Nie podano'}`, `E-mail: ${data.email}`,
+        `Telefon: ${data.phone || 'Nie podano'}`, `Obecna strona: ${data.website || 'Nie podano'}`, '', ...lines, '', 'UWAGI KLIENTA', data.message || 'Brak'].join('\n'),
+    };
+  }
   return {
     to: [RECIPIENT],
     from: `FormaWWW <${sender}>`,
@@ -122,14 +171,34 @@ function buildEmail(data, sender) {
   };
 }
 
-export const CLAIM_SQL = `INSERT INTO contact_submissions (fingerprint,status,owner,expires_at)
-VALUES (?1,'pending',?2,?3)
-ON CONFLICT(fingerprint) DO UPDATE SET status='pending',owner=excluded.owner,expires_at=excluded.expires_at
-WHERE contact_submissions.expires_at<=?4 OR contact_submissions.status='failed'
-RETURNING fingerprint`;
+// Fixed text without any submission data; the count and details stay in Cloudflare.
+function buildAlert(sender) {
+  return {
+    to: [RECIPIENT],
+    from: `FormaWWW <${sender}>`,
+    subject: 'FormaWWW: zgłoszenia z formularza czekają na dostarczenie',
+    text: [
+      'Co najmniej jedno zgłoszenie z formularza nie dotarło mimo kilku prób.',
+      'Treść jest zaszyfrowana w bazie Cloudflare D1 i zostanie usunięta 30 dni po wysłaniu formularza.',
+      '', 'Sprawdź stan konta Resend, a potem wykonaj kroki z pliku worker/DEPLOYMENT.md, część „Niedostarczone zgłoszenia”.',
+    ].join('\n'),
+  };
+}
 
 // The options below are dependency injection for offline tests, never request/env input.
 export function createWorker({emailTimeoutMs=10000,bodyTimeoutMs=5000,now=()=>Date.now(),fetchImpl=fetch}={}) {
+  // One attempt: send, then record the result. Throws only if the result cannot be recorded.
+  async function attempt(env, row, data) {
+    let status;
+    try {
+      const sent=await sendViaResend(buildEmail(data, env.FROM_EMAIL), env.RESEND_API_KEY, row.fingerprint, {fetchImpl});
+      status=typeof sent?.messageId==='string' && sent.messageId ? 'sent' : 'uncertain';
+    } catch (error) {
+      status=error instanceof MailDeliveryError && error.definite ? 'failed' : 'uncertain';
+    }
+    await finish(env.CONTACT_DB,row,status,now());
+    return status;
+  }
   return {
     async fetch(request,env,ctx) {
       let origin=null;
@@ -149,55 +218,60 @@ export function createWorker({emailTimeoutMs=10000,bodyTimeoutMs=5000,now=()=>Da
         // CF sets this header on production requests; never use user-supplied forwarded-for.
         const ip=request.headers.get('CF-Connecting-IP');
         if (!ip) throw new HttpError(503,'client_ip_unavailable');
-        const ipKey=await digest(env.ABUSE_SECRET,'ip:'+ip);
-        const siteLimit=await env.SITE_LIMITER.limit({key:'contact'});
-        const ipLimit=await env.REQUEST_LIMITER.limit({key:'ip:'+ipKey});
-        if (!siteLimit.success || !ipLimit.success) throw new HttpError(429,'rate_limited');
+        // An IPv6 customer may hold many /64 networks, so the wider /48 is limited as well. For IPv4 both are the same address.
+        const near=networkOf(ip), wide=networkOf(ip,3);
+        for (const network of new Set([near,wide])) {
+          const ipKey=await digest(env.ABUSE_SECRET,'ip:'+network);
+          if (!(await env.REQUEST_LIMITER.limit({key:'ip:'+ipKey})).success) throw new HttpError(429,'rate_limited');
+        }
         const data=validate(await readBody(request,bodyTimeoutMs));
         const emailKey=await digest(env.ABUSE_SECRET,'email:'+data.email.toLowerCase());
         if (!(await env.REQUEST_LIMITER.limit({key:'email:'+emailKey})).success) throw new HttpError(429,'rate_limited');
         // Canonical field order comes from validate(), independent of input JSON order.
         const fingerprint=await digest(env.ABUSE_SECRET,'submission:'+JSON.stringify(data));
+        const networkKey=(await digest(env.ABUSE_SECRET,'network:'+wide)).slice(0,32), senderKey=networkKey+'.'+await digest(env.ABUSE_SECRET,'daily:'+near);
+        const {daily,network,backlog,kept}=await usage(env.CONTACT_DB,{senderKey,networkKey,fingerprint},now());
+        if (daily>=MAX_DAILY_PER_SENDER || network>=MAX_DAILY_PER_NETWORK) throw new HttpError(429,'daily_limit');
+        // With a full backlog the message is still sent, only without the stored copy. A copy that already exists is renewed, never lost.
+        const payload=backlog<MAX_BACKLOG || kept ? await seal(env.ABUSE_SECRET,fingerprint,data) : null;
+        if (!payload) log('backlog_full');
+        const stored=payload ? STORED : {};
+        // The shared limit is counted last: rejected or invalid traffic cannot use it up.
+        const siteLimit=await env.SITE_LIMITER.limit({key:'contact'});
+        if (!siteLimit.success && !payload) throw new HttpError(429,'rate_limited');
         const owner=crypto.randomUUID();
-        const claimed=await env.CONTACT_DB.prepare(CLAIM_SQL).bind(fingerprint,owner,now()+RETENTION_MS,now()).first();
+        const claimed=await claim(env.CONTACT_DB,{fingerprint,owner,payload,senderKey},now());
         if (!claimed) {
-          const prior=await env.CONTACT_DB.prepare('SELECT status FROM contact_submissions WHERE fingerprint=?').bind(fingerprint).first();
+          const prior=await env.CONTACT_DB.prepare('SELECT status,payload IS NOT NULL AS stored FROM contact_submissions WHERE fingerprint=?').bind(fingerprint).first();
           if (prior?.status==='sent') return reply(200,{accepted:true},origin);
-          throw new HttpError(409,prior?.status==='uncertain' ? 'delivery_unknown' : 'pending');
+          throw new HttpError(409,prior?.status==='uncertain' ? 'delivery_unknown' : 'pending',undefined,prior?.stored ? STORED : {});
         }
-        const setStatus=async status=>{
-          const result=await env.CONTACT_DB.prepare('UPDATE contact_submissions SET status=? WHERE fingerprint=? AND owner=?').bind(status,fingerprint,owner).run();
-          if (!result.success || result.meta.changes!==1) throw new Error('state_update_failed');
-        };
-        const deliver=(async()=>{
-          let sent;
-          try {
-            sent=await sendViaResend(buildEmail(data, env.FROM_EMAIL), env.RESEND_API_KEY, fingerprint, {fetchImpl});
-          } catch (error) {
-            const definite = error instanceof MailDeliveryError && error.definite;
-            await setStatus(definite ? 'failed' : 'uncertain');
-            return {status:502,code:definite ? 'delivery_failed' : 'delivery_unknown'};
-          }
-          if (!sent || typeof sent.messageId!=='string' || !sent.messageId) {
-            await setStatus('uncertain'); return {status:502,code:'delivery_unknown'};
-          }
-          await setStatus('sent');
-          return {status:200,accepted:true};
-        })().catch(()=>({status:503,code:'delivery_unknown'}));
+        const row={fingerprint,owner,attempts:claimed.attempts};
+        if (!siteLimit.success) {
+          // Too much traffic at once: keep the inquiry and let the scheduled task send it.
+          await finish(env.CONTACT_DB,row,'failed',now());
+          log('deferred');
+          throw new HttpError(429,'rate_limited',undefined,stored);
+        }
+        const deliver=attempt(env,row,data).then(status=>status==='sent' ? {status:200,accepted:true}
+          : {status:502,code:status==='failed' ? 'delivery_failed' : 'delivery_unknown'},()=>({status:503,code:'delivery_unknown'}));
         // Continue recording late acceptance after the HTTP timeout; never send twice automatically.
         ctx.waitUntil(deliver);
         let timer;
         const timedOut=new Promise(resolve=>{timer=setTimeout(()=>resolve({status:504,code:'delivery_unknown'}),emailTimeoutMs);});
         let outcome;
         try {outcome=await Promise.race([deliver,timedOut]);} finally {clearTimeout(timer);}
-        return reply(outcome.status,{accepted:outcome.accepted===true,...(outcome.code ? {code:outcome.code} : {})},origin);
+        return reply(outcome.status,{accepted:outcome.accepted===true,...(outcome.code ? {code:outcome.code} : {})},origin,outcome.accepted ? {} : stored);
       } catch (error) {
         const status=error instanceof HttpError ? error.status : 500;
-        return reply(status,{accepted:false,code:error instanceof HttpError ? error.code : 'server_error',...(error instanceof HttpError && error.errors ? {errors:error.errors} : {})},origin,status===429 ? {'Retry-After':'60'} : {});
+        if (status===500) log('request_failed',{error:String(error?.name || 'unknown').slice(0,40)}); // For example a database outage. Nothing from the inquiry.
+        return reply(status,{accepted:false,code:error instanceof HttpError ? error.code : 'server_error',...(error instanceof HttpError && error.errors ? {errors:error.errors} : {})},origin,{...(status===429 ? {'Retry-After':error.code==='daily_limit' ? '86400' : '60'} : {}),...(error instanceof HttpError ? error.headers : {})});
       }
     },
-    async scheduled(_event,env,ctx) {
-      ctx.waitUntil(env.CONTACT_DB.prepare('DELETE FROM contact_submissions WHERE expires_at<=?').bind(now()).run());
+    async scheduled(event,env,ctx) {
+      ctx.waitUntil(maintain(env,{cron:event?.cron,now,mailReady:mailReady(env),
+        attempt:async(row,data)=>await attempt(env,row,data)==='sent',
+        alert:key=>sendViaResend(buildAlert(env.FROM_EMAIL),env.RESEND_API_KEY,key,{fetchImpl})}));
     },
   };
 }

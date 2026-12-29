@@ -26,7 +26,7 @@ test('configuration refuses insecure, credential-bearing and query endpoints',()
   for (const value of ['', '/contact','http://example.com/contact','https://u:p@example.com/contact','https://example.com/contact?secret=x','https://example.com/wrong']) assert.equal(t.isConfigured(value),false);
   assert.equal(t.isConfigured(endpoint),true);
 });
-for (const [status,body,code] of [[429,{code:'rate_limited'},'rate_limited'],[500,{},'server_error'],[502,{code:'delivery_failed'},'delivery_failed'],[504,{code:'delivery_unknown'},'delivery_unknown'],[409,{code:'pending'},'pending'],[200,{accepted:false},'invalid_request'],[503,{code:'not_configured'},'not_configured']]) {
+for (const [status,body,code] of [[429,{code:'rate_limited'},'rate_limited'],[429,{code:'daily_limit'},'daily_limit'],[429,{},'rate_limited'],[500,{},'server_error'],[502,{code:'delivery_failed'},'delivery_failed'],[504,{code:'delivery_unknown'},'delivery_unknown'],[409,{code:'pending'},'pending'],[200,{accepted:false},'invalid_request'],[503,{code:'not_configured'},'not_configured']]) {
   test('transport HTTP '+status+' '+code,async()=>{
     const t=transport(async()=>Response.json(body,{status}));await assert.rejects(t.submit({},{endpoint}),e=>e.code===code);
   });
@@ -94,7 +94,7 @@ test('company markup is optional, labeled and retains length validation',()=>{
   const input=markup.match(/<input[^>]*id="ct-company"[^>]*>/)[0];
   assert.doesNotMatch(input,/\srequired(?:\s|>)/);assert.doesNotMatch(input,/aria-required="true"/);
   assert.match(input,/autocomplete="organization"/);assert.match(input,/maxlength="160"/);
-  assert.match(markup,/<label for="ct-company">Nazwa firmy <span>\(opcjonalnie\)<\/span><\/label>/);
+  assert.match(markup,/<label for="ct-company">Nazwa firmy <small>opcjonalnie<\/small><\/label>/);
 });
 test('optional company still rejects excessive length before transport',async()=>{
   let calls=0;const c=controller(async()=>{calls++;});c.fields.company.maxLength=160;c.fields.company.value='x'.repeat(161);

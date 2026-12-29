@@ -1,0 +1,22 @@
+{
+  "name": "FormaWWW",
+  "short_name": "FormaWWW",
+  "description": "Strony internetowe w dobrej formie.",
+  "lang": "pl",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#2438c4",
+  "theme_color": "#2438c4",
+  "icons": [
+    {
+      "src": "assets/icons/logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
