@@ -11,10 +11,10 @@ export const BRAND = {
 // Właściciel zmienia wartość na true dopiero po zatwierdzeniu. `node _src/build.mjs --release` odmawia, dopóki czegoś brakuje.
 // Zgoda na stawki znajduje się w js/pricing.js (pole approved), bo z tego pliku korzysta także Worker.
 export const APPROVED = {
-  privacy: false,  // zmiany w polityce prywatności
-  terms: false,    // zmiany w regulaminie
-  articles: false, // trzy artykuły w poradniku
-  texts: false     // treści podstron usługowych i strony O FormaWWW
+  privacy: true,  // zmiany w polityce prywatności
+  terms: true,    // zmiany w regulaminie
+  articles: true, // trzy artykuły w poradniku
+  texts: true     // treści podstron usługowych i strony O FormaWWW
 };
 
 // Sekcja właściciela. Zdjęcie: plik WebP 960x1200 w assets/images, np. 'patryk-woloszyn.webp'.
