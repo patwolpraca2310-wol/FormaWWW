@@ -1,18 +1,16 @@
 import {SERVICES, OWNER, BRAND} from '../config.mjs';
-import {button, more, phone, faqBlock} from '../layout.mjs';
+import {button, more, phone, faqBlock, talk} from '../layout.mjs';
 import {brandNode, personNode, siteNode, serviceNode, faqNode, mark} from '../lib.mjs';
 import {fit, compare, LABEL} from '../demo.mjs';
 import {founder} from '../owner.mjs';
-import {notice} from '../prices.mjs';
+import {notice, priceNote, lowest, from, estimate, range} from '../prices.mjs';
 
 const faq = [
   ['Co wchodzi w cenę strony?', 'Rozmowa, układ treści, wygląd, wersje na komputer, tablet i telefon, techniczne podstawy SEO, testy i publikacja. Teksty, dodatkowe funkcje i opieka to osobne pozycje, które zobaczysz w <a href="kalkulator-wyceny.html">kalkulatorze wyceny</a>. Domenę i hosting opłacasz u dostawcy.'],
   ['Modernizacja czy nowa strona?', 'To zależy od stanu obecnej strony i celu zmian. Najpierw sprawdzamy jej strukturę, technologię i treści. Dopiero wtedy proponujemy poprawki albo przebudowę. Więcej o tym piszemy na stronie o <a href="modernizacja-stron-internetowych.html">modernizacji stron</a>.'],
-  ['Czy pracujecie z firmami spoza Dolnego Śląska?', 'Tak, pracujemy z firmami z całej Polski. Ustalenia możemy prowadzić przez telefon i e-mail, a projekt oglądasz w swojej przeglądarce.'],
   ['Ile trwa wykonanie strony?', 'To zależy od liczby podstron, gotowości tekstów i zdjęć oraz tempa akceptacji. Termin dostajesz w harmonogramie razem z wyceną, przed rozpoczęciem prac.'],
   ['Czy potrzebuję gotowych tekstów i zdjęć?', 'Nie. Możemy zacząć od informacji o firmie, Twojej oferty i materiałów, które już masz. Podczas rozmowy ustalimy, co wykorzystamy, a co trzeba przygotować.'],
-  ['Czy SEO jest częścią tworzenia strony?', 'Techniczne podstawy SEO są częścią każdej strony. Dalsza praca nad widocznością, rozwój treści i analiza efektów to <a href="seo-i-optymalizacja.html">osobno ustalony zakres</a>.'],
-  ['Co obejmuje bezpłatna konsultacja?', 'Rozmowę o firmie, obecnej stronie lub planach na nową. Określamy najważniejsze potrzeby i możliwy zakres projektu. To pierwszy krok, nie pełny audyt techniczny.']
+  ['Jak zamówić stronę?', 'Zadzwoń albo wyślij <a href="kontakt.html#formularz">krótką wiadomość</a>. Pierwsza konsultacja jest bezpłatna i do niczego nie zobowiązuje. Rozmawiamy o firmie i obecnej stronie lub planach na nową, a potem dostajesz propozycję zakresu i cenę. Decyzja należy do Ciebie.']
 ];
 const steps = [
   ['Rozmowa', 'Poznajemy firmę, klientów i cel strony. Proponujemy zakres, a potem wycenę i harmonogram.', 'Opowiadasz o firmie. Gotowy brief nie jest potrzebny.'],
@@ -35,6 +33,7 @@ export default {
 <div class="hero-copy">
 <p class="lead">Projektujemy i modernizujemy strony dla firm z Wrocławia, Dolnego Śląska i całej Polski. Zakres i cenę poznajesz przed rozpoczęciem prac.</p>
 <div class="actions">${button('kontakt.html#formularz', 'Umów bezpłatną konsultację')}${button('kalkulator-wyceny.html', 'Policz orientacyjną cenę', 'line')}</div>
+<p class="hero-price">5 podstron z redakcją tekstów: orientacyjnie ${from('nowa')}. <a href="kalkulator-wyceny.html#stawki">Zobacz cennik</a></p>
 </div>
 </section>
 
@@ -47,12 +46,13 @@ export default {
 <section class="band white edge starts" id="od-czego-zaczynamy" aria-labelledby="starts-title">
 <div class="head"><h2 id="starts-title">Od czego zaczynamy?</h2><p>Wybierz zdanie, które brzmi jak Twoje. Każda z tych usług może być osobnym zleceniem.</p></div>
 <ul class="start-list">
-${SERVICES.map(s => `<li><a class="fills" href="${s.file}"><span class="start-need">${s.need}</span><span class="start-what"><b>${s.name}</b>${s.text}</span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a></li>`).join('\n')}
+${SERVICES.map(s => `<li><a class="fills" href="${s.file}"><span class="start-need">${s.need}</span><span class="start-what"><b>${s.name}</b>${s.text}<em>${lowest[s.id]}</em></span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg></a></li>`).join('\n')}
 </ul>
+${priceNote}
 </section>
 
 <section class="band lime price edge" id="wycena" aria-labelledby="price-title">
-<div class="price-text"><h2 id="price-title">Ile kosztuje strona internetowa?</h2><p>Tyle, ile wynika z zakresu. Trzy odpowiedzi wystarczą, żeby zobaczyć rząd wielkości. Dokładną cenę poznasz po bezpłatnej rozmowie, przed rozpoczęciem prac. Zobacz też, <a href="poradnik/od-czego-zalezy-cena-strony.html">od czego zależy cena strony</a>.</p><h3>W cenie każdej strony</h3><ul class="ticks"><li>układ na komputer, tablet i telefon</li><li>techniczne podstawy SEO</li><li>testy i publikacja po Twojej akceptacji</li></ul></div>
+<div class="price-text"><h2 id="price-title">Ile kosztuje strona internetowa?</h2><p>Strona firmowa z pięcioma podstronami to orientacyjnie ${range(estimate('nowa').once)} z redakcją Twoich tekstów, a ${range(estimate('nowa', {content: 'teksty'}).once)}, gdy piszemy je od zera. Dokładną cenę poznasz po bezpłatnej rozmowie, przed rozpoczęciem prac. Zobacz też, <a href="poradnik/od-czego-zalezy-cena-strony.html">od czego zależy cena strony</a>.</p><h3>W cenie każdej strony</h3><ul class="ticks"><li>układ na komputer, tablet i telefon</li><li>techniczne podstawy SEO</li><li>testy i publikacja po Twojej akceptacji</li></ul></div>
 <form class="quick" data-quick action="kalkulator-wyceny.html" method="get" hidden>
 <fieldset><legend>Czego potrzebujesz?</legend><div class="switch"><button type="button" data-set="mode:nowa" aria-pressed="true">Nowa strona</button><button type="button" data-set="mode:modernizacja" aria-pressed="false">Modernizacja</button></div></fieldset>
 <div class="quick-row"><label for="quick-pages">Ile podstron?</label><output for="quick-pages" data-pages>5</output><input id="quick-pages" type="range" min="1" max="20" value="5"></div>
@@ -77,7 +77,7 @@ ${compare}
 </section>
 
 <section class="band dark process edge" id="wspolpraca" aria-labelledby="process-title">
-<div class="head"><h2 id="process-title">Jak wygląda współpraca</h2><p>Cztery etapy. Na każdym wiesz, co powstaje, co akceptujesz i co jest po Twojej stronie.</p></div>
+<div class="head"><h2 id="process-title">Jak wygląda współpraca</h2><div><p>Cztery etapy. Na każdym wiesz, co powstaje, co akceptujesz i co jest po Twojej stronie.</p>${more(talk(), 'Zacznij od bezpłatnej rozmowy')}</div></div>
 <ol class="stairs">
 ${steps.map(([name, mine, yours]) => `<li><h3>${name}</h3><p>${mine}</p><p><b>Po Twojej stronie</b> ${yours}</p></li>`).join('\n')}
 </ol>

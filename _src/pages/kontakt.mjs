@@ -1,5 +1,5 @@
 import {BRAND} from '../config.mjs';
-import {top, faqBlock} from '../layout.mjs';
+import {top, faqBlock, button} from '../layout.mjs';
 import {brandNode, faqNode, urlOf} from '../lib.mjs';
 import {name, email, phone, company, website, trap, errors} from '../form.mjs';
 const FILE = 'kontakt.html', topics = [['unsure', 'Jeszcze nie wiem'], ['new-website', 'Nowa strona internetowa'], ['redesign', 'Modernizacja strony'], ['seo', 'SEO i optymalizacja'], ['maintenance', 'Opieka i rozwój'], ['content', 'Treści i blog']];
@@ -14,7 +14,7 @@ export default {
   description: 'Porozmawiajmy o nowej stronie, modernizacji lub dalszym rozwoju. Zadzwoń, napisz albo wyślij formularz. Pierwsza konsultacja jest bezpłatna.',
   sign: 'malpa', css: ['css/form.css', 'css/contact.css'], js: ['js/contact-transport.js', 'js/contact-form.js'], connect: true, withDock: false, trail: [['Kontakt', FILE]],
   schema: [{'@type': 'ContactPage', '@id': urlOf(FILE) + '#kontakt', url: urlOf(FILE), mainEntity: {'@id': 'https://formawww.pl/#brand'}}, brandNode(), faqNode(urlOf(FILE), faq)],
-  body: `${top({title: 'Porozmawiajmy o Twojej stronie', lead: 'Zadzwoń, napisz albo zostaw wiadomość niżej. Pierwsza konsultacja jest bezpłatna. Pracujemy z firmami z całej Polski.', trail: [['Kontakt', FILE]], sign: 'malpa', small: true, extra: `<p class="direct"><a class="direct-tel" href="tel:${BRAND.phone}">${BRAND.phoneText}</a><span class="direct-mail"><a href="mailto:${BRAND.email}">${BRAND.email}</a><button class="copy" type="button" data-copy-text="${BRAND.email}" hidden>Kopiuj<span class="sr"> adres e-mail</span></button></span></p>`})}
+  body: `${top({title: 'Porozmawiajmy o Twojej stronie', lead: 'Zadzwoń, napisz albo zostaw wiadomość niżej. Pierwsza konsultacja jest bezpłatna. Pracujemy z firmami z całej Polski.', trail: [['Kontakt', FILE]], sign: 'malpa', small: true, extra: `<p class="direct"><a class="direct-tel" href="tel:${BRAND.phone}">${BRAND.phoneText}</a><span class="direct-mail"><a href="mailto:${BRAND.email}">${BRAND.email}</a><button class="copy" type="button" data-copy-text="${BRAND.email}" hidden>Kopiuj<span class="sr"> adres e-mail</span></button></span></p><div class="actions">${button('#formularz', 'Napisz wiadomość')}</div>`})}
 
 <section class="band white edge contact" id="formularz" aria-labelledby="ct-form-title">
 <div class="contact-form"><h2 id="ct-form-title">Umów bezpłatną konsultację</h2>

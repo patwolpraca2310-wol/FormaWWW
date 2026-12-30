@@ -3,10 +3,10 @@
 .field :is(input,select,textarea){display:block;width:100%;min-height:56px;padding:14px 16px;font:500 18px/1.4 Manrope,"Manrope Fallback",Arial,sans-serif;color:var(--ink);background:#fff;border:2px solid #11291f8c;border-radius:0;transition:border-color .2s}
 .field textarea{resize:vertical;min-height:120px}.field select{-webkit-appearance:none;appearance:none;padding-right:48px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2311291f' stroke-width='2.4'%3E%3Cpath d='m4 7 6 6 6-6'/%3E%3C/svg%3E") right 16px center/20px no-repeat;cursor:pointer}
 @media(hover:hover){.field :is(input,select,textarea):hover{border-color:var(--ink)}}.field :is(input,select,textarea):focus{outline:3px solid var(--ring,var(--sky));outline-offset:0;border-color:var(--sky)}.field [aria-invalid=true]{border-color:#b42318;box-shadow:inset 5px 0 #b42318}
-.fields{display:grid;gap:26px}.fields-two{grid-template-columns:1fr 1fr;gap:24px 26px}.hint{display:block;margin-top:8px;font-size:15px;line-height:1.45;color:#3f5349}.field-error{margin-top:8px;font-size:16px;font-weight:620;line-height:1.4;color:#a11c12}
+.fields{display:grid;gap:26px}.fields-two{grid-template-columns:1fr 1fr;gap:24px 26px}.hint{display:block;margin-top:8px;font-size:16px;line-height:1.45;color:#3f5349}.field-error{margin-top:8px;font-size:16px;font-weight:620;line-height:1.4;color:#a11c12}
 .form-errors{padding:20px 22px;background:#fdece9;border-left:6px solid #b42318;color:#5c130c}.form-errors p{font-weight:700}.form-errors ul{margin-top:8px}.form-errors a{color:inherit;display:inline-block;padding:5px 0}
 .form-status{font-weight:620;line-height:1.45}.form-status:empty{display:none}.form-status[data-error=true]{color:#a11c12}
 .trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-button.button:disabled{cursor:not-allowed;opacity:.55}.form-note{font-size:15.5px;line-height:1.5}
+button.button:disabled{cursor:not-allowed;opacity:.55}.form-note{font-size:16px;line-height:1.5}
 .more-fields>summary{padding:16px 40px 16px 0;font-size:18px}.more-fields>summary::before,.more-fields>summary::after{top:calc(16px + .7em)}.more-fields>div{max-width:none;padding:10px 0 26px}.more-fields .fields>*+*{margin-top:0}
 @media(max-width:760px){.fields{gap:22px}.fields-two{grid-template-columns:1fr}}

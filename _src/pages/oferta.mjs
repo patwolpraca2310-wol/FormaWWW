@@ -25,7 +25,6 @@ const seven = [
 ];
 const faq = [
   ['Czy muszę wiedzieć, czego dokładnie potrzebuję?', 'Nie. Możemy zacząć od Twojej oferty i obecnej sytuacji. Pomożemy określić, czy potrzebujesz nowej strony, modernizacji czy jednej z pozostałych usług.'],
-  ['Czy mogę zlecić tylko jedną usługę?', 'Tak. Opieka, treści lub optymalizacja mogą być osobnym zakresem współpracy. Najpierw sprawdzamy technologię i możliwości obecnej strony.'],
   ['Od czego zależy wycena?', 'Od liczby podstron, potrzebnych treści i funkcji oraz stanu obecnej strony. Orientacyjne widełki pokaże <a href="kalkulator-wyceny.html">kalkulator</a>, a dokładną cenę poznasz po rozmowie, przed rozpoczęciem prac.'],
   ['Czy robicie sklepy internetowe i aplikacje?', 'Takie projekty wymagają osobnej rozmowy. Opisz, co ma się dać kupić albo zrobić na stronie, a powiemy wprost, czy to zakres dla nas.']
 ];

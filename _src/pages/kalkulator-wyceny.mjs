@@ -54,7 +54,7 @@ const rates = [
 const draft = C.approved ? '' : '<p class="draft">Stawki robocze, przed zatwierdzeniem przez właściciela.</p>', tax = TAX ? `<p class="note">${TAX}</p>` : '';
 
 export default {
-  title: 'Ile kosztuje strona internetowa? Kalkulator wyceny | FormaWWW',
+  title: 'Cennik stron internetowych i kalkulator wyceny | FormaWWW',
   description: 'Policz orientacyjną cenę strony internetowej w kilku krokach: nowa strona lub modernizacja, podstrony, teksty, funkcje, SEO i opieka. Bez podawania danych.',
   bodyClass: 'calc-page', css: ['css/form.css', 'css/service.css', 'css/calculator.css'], js: ['js/pricing.js', 'js/contact-transport.js', 'js/calculator.js', 'js/contact-form.js'], connect: true, withDock: false, trail: [['Kalkulator wyceny', FILE]],
   schema: [{'@type': 'WebApplication', '@id': urlOf(FILE) + '#kalkulator', name: 'Kalkulator wyceny strony internetowej', url: urlOf(FILE), applicationCategory: 'BusinessApplication', operatingSystem: 'Przeglądarka internetowa', inLanguage: 'pl-PL', isAccessibleForFree: true, description: 'Orientacyjna cena strony internetowej na podstawie rodzaju projektu, liczby podstron, wyglądu, tekstów, funkcji, SEO i opieki.', provider: {'@id': 'https://formawww.pl/#brand'}, offers: {'@type': 'Offer', price: 0, priceCurrency: 'PLN'}}, faqNode(urlOf(FILE), faq)],
@@ -62,7 +62,7 @@ export default {
 <div class="calc-side">
 <div class="calc-intro"><nav class="crumbs" aria-label="Ścieżka"><ol><li><a href="index.html">FormaWWW</a></li><li><span aria-current="page">Kalkulator wyceny</span></li></ol></nav>
 <h1 id="page-title">Ile kosztuje strona internetowa?</h1>
-<p class="lead">Zaznacz, czego potrzebujesz. Model i orientacyjna cena zmieniają się od razu.</p>
+<p class="lead">Zaznacz, czego potrzebujesz. Model i orientacyjna cena zmieniają się od razu. <a href="#stawki">Zobacz cały cennik</a></p>
 <p class="calc-off" data-stale hidden>Ten link pochodzi z wcześniejszego cennika i nie da się go odczytać. Zaznacz zakres jeszcze raz.</p>
 <noscript><p class="calc-off">Kalkulator wymaga JavaScript. Możesz sprawdzić <a href="#stawki">orientacyjne stawki</a> niżej albo <a href="mailto:${BRAND.email}">zapytać e-mailem</a>.</p></noscript></div>
 <div class="calc-work"><nav class="calc-progress" aria-label="Kroki kalkulatora"><ol>${[...STEPS, ['wycena', 'Wycena']].map(([, name], i) => `<li><button type="button" data-go="${i}"${i ? '' : ' aria-current="step"'}><i aria-hidden="true"></i><span>${name}</span></button></li>`).join('')}</ol></nav>
@@ -94,7 +94,7 @@ ${contactFields('calc', {website: ' data-site-address'})}
 </section>
 
 <section class="band white edge" id="stawki" aria-labelledby="rates-title">
-<div class="head"><h2 id="rates-title">Stawki, z których liczy kalkulator</h2><p>Suma tych samych pozycji daje kwotę, którą widzisz wyżej. Wszystkie są orientacyjne.</p></div>
+<div class="head"><h2 id="rates-title">Cennik: z tych stawek liczy kalkulator</h2><p>Suma tych samych pozycji daje kwotę, którą widzisz wyżej. Wszystkie są orientacyjne.</p></div>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Tabela stawek"><table class="table rates"><thead><tr><th scope="col">Pozycja</th><th scope="col">Co obejmuje</th><th scope="col">Orientacyjnie</th></tr></thead><tbody>
 ${rates.map(([n, t, r]) => `<tr><th scope="row">${n}</th><td>${t}</td><td><b>${r}</b></td></tr>`).join('\n')}
 </tbody></table></div>

@@ -2,7 +2,7 @@
 import {SITE, BRAND, SERVICES} from './config.mjs';
 import {esc, mark, typo, spaced, urlOf, crumbsNode, plain, has} from './lib.mjs';
 
-export const NAV = [['oferta.html', 'Oferta'], ['kalkulator-wyceny.html', 'Kalkulator wyceny'], ['o-formawww.html', 'O nas'], ['poradnik.html', 'Poradnik'], ['kontakt.html', 'Kontakt']];
+export const NAV = [['oferta.html', 'Oferta'], ['kalkulator-wyceny.html', 'Cennik i kalkulator'], ['o-formawww.html', 'O nas'], ['poradnik.html', 'Poradnik'], ['kontakt.html', 'Kontakt']];
 const arrow = '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg>';
 export const more = (href, text) => `<a class="more" href="${href}">${text}${arrow}</a>`;
 export const button = (href, text, kind = '') => `<a class="button${kind ? ' ' + kind : ''}" href="${href}">${text}</a>`;
@@ -43,7 +43,7 @@ ${signBox(sign, signAttrs)}
 
 const consent = `<section class="consent-banner" data-consent-banner aria-label="Zgoda na cookies" hidden>
 <p class="consent-title">Czy możemy liczyć odwiedziny?</p>
-<p>Za Twoją zgodą korzystamy z Google Analytics, aby lepiej rozumieć, jak odwiedzający korzystają ze strony. Odmowa nie ogranicza jej działania. <a href="polityka-prywatnosci.html#cookies">Więcej o prywatności</a></p>
+<p>Za Twoją zgodą liczymy odwiedziny w Google Analytics. Odmowa niczego nie ogranicza. <a href="polityka-prywatnosci.html#cookies">Więcej o prywatności</a></p>
 <div class="consent-actions"><button class="consent-button" type="button" data-consent-accept>Akceptuję analitykę</button><button class="consent-button" type="button" data-consent-reject>Odrzucam</button><button class="consent-button secondary" type="button" data-consent-open>Ustawienia</button></div>
 </section>
 <dialog class="consent-dialog" data-consent-dialog aria-labelledby="consent-title" aria-describedby="consent-description">
@@ -82,7 +82,7 @@ const footer = (file, credits) => `<footer class="footer">
 <p class="credits">© 2026 FormaWWW${credits ? '. ' + credits : ''}</p>
 </footer>`;
 
-const dock = `<nav class="dock" data-dock aria-label="Szybki kontakt" hidden><a class="dock-tel" href="tel:${BRAND.phone}">Zadzwoń</a><a class="dock-price" href="kalkulator-wyceny.html">Wyceń stronę</a></nav>`;
+const dock = `<nav class="dock" data-dock aria-label="Szybki kontakt" hidden><a class="dock-tel" href="tel:${BRAND.phone}">Zadzwoń</a><a class="dock-write" href="kontakt.html#formularz">Napisz</a><a class="dock-price" href="kalkulator-wyceny.html">Wyceń stronę</a></nav>`;
 
 export function render(page) {
   const {file, title, description, body, sign = null, css = [], js: own = [], schema = [], trail = [], noindex = false, type = 'website', scene = true, connect = false, bodyClass = '', image = null, head = '', credits = '', withDock = true} = page;

@@ -51,6 +51,7 @@ export default {
 ${rows.map(([n, ...v]) => `<tr><th scope="row">${n}</th>${v.map(x => x ? yes : no).join('')}</tr>`).join('\n')}
 <tr class="table-sum"><th scope="row">Orientacyjnie, jednorazowo</th>${prices.map(x => `<td>${x}</td>`).join('')}</tr>
 </tbody></table></div>
+<div class="sum-list"><p>Orientacyjnie, jednorazowo</p><dl>${prices.map((x, i) => `<div><dt>${['Podstawy', 'Lokalne', 'Rozszerzone'][i]}</dt><dd>${x}</dd></div>`).join('')}</dl></div>
 ${priceNote}
 <p class="after">Podstawy są częścią każdej nowej strony. Pozostałe zakresy możesz zamówić także do strony, którą już masz.</p>
 </section>
