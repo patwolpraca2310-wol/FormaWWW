@@ -11,7 +11,7 @@ export const BRAND = {
 // Właściciel zmienia wartość na true dopiero po zatwierdzeniu. `node _src/build.mjs --release` odmawia, dopóki czegoś brakuje.
 // Zgoda na stawki znajduje się w js/pricing.js (pole approved), bo z tego pliku korzysta także Worker.
 export const APPROVED = {
-  privacy: true,  // zmiany w polityce prywatności
+  privacy: true,  // zmiany w polityce prywatności; część o analityce (30.12.2026) opublikowana na polecenie właściciela, do jego weryfikacji
   terms: true,    // zmiany w regulaminie
   articles: true, // trzy artykuły w poradniku
   texts: true     // treści podstron usługowych i strony O nas

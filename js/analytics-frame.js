@@ -7,6 +7,19 @@
     '/seo-i-optymalizacja.html', '/opieka-nad-stronami.html', '/tresci-i-blog.html', '/kalkulator-wyceny.html', '/o-formawww.html',
     '/kontakt.html', '/poradnik.html', '/poradnik/od-czego-zalezy-cena-strony.html', '/poradnik/modernizacja-czy-nowa-strona.html',
     '/poradnik/co-przygotowac-przed-strona.html', '/polityka-prywatnosci.html', '/regulamin.html', '/dziekujemy.html', '/404.html']);
+  // The same limits as in js/analytics.js, checked again where the data leaves for Google.
+  const label = (key, value) => value.length <= 100 && /^[\p{L}\p{N} ._~+|-]+$/u.test(value) &&
+    (!/(?:\d[ .+-]?){9}/.test(value) || /^\d{15,20}$/.test(value) || (key === 'utm_id' && /^\d{1,20}$/.test(value)));
+  const campaign = url => {
+    const keys = [...url.searchParams.keys()];
+    return new Set(keys).size === keys.length && keys.every(key => {
+      const value = url.searchParams.get(key);
+      if (['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id'].includes(key)) return label(key, value);
+      return ['gclid', 'gbraid', 'wbraid'].includes(key) && /^[A-Za-z0-9_-]{10,512}$/.test(value);
+    });
+  };
+  const hostOnly = value => typeof value === 'string' && /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})\/$/.test(value) &&
+    !/(?:\/\/|\.)formawww\.pl\/$/.test(value);
   let started = false;
   let stopped = false;
   let tag = null;
@@ -42,12 +55,12 @@
     const input = event.data.metadata;
     let url;
     try { url = new URL(input?.page_location); } catch { return; }
-    if (url.origin !== 'https://formawww.pl' || !allowed.has(url.pathname) || url.search || url.hash ||
+    if (url.origin !== 'https://formawww.pl' || !allowed.has(url.pathname) || url.username || url.password || url.hash || !campaign(url) ||
         typeof input.page_title !== 'string' || input.page_title.length > 180) return;
     started = true;
     window['ga-disable-' + ID] = false;
     gtag('consent', 'update', {...denied, analytics_storage:'granted'});
-    const metadata = {page_location:url.href, page_title:input.page_title, page_referrer:''};
+    const metadata = {page_location:url.href, page_title:input.page_title, page_referrer:hostOnly(input.page_referrer) ? input.page_referrer : ''};
     const cookies = {cookie_domain:location.hostname, cookie_path:'/', cookie_expires:5184000,
       cookie_update:false, cookie_flags:'SameSite=Lax;Secure'};
     // Global defaults precede Google's initialization as well as destination config.

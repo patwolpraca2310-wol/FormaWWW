@@ -1,7 +1,9 @@
 /* Basic consent mode: no Google resources exist in the page before opt-in.
    The Google tag runs in a separate, form-free document. Only allowlisted page
    metadata, outbound hostnames and four named events are passed to it; never DOM
-   fields, link text, chosen options, prices, URL queries, hashes or referrers. */
+   fields, link text, chosen options, prices or hashes.
+   Where a visit came from: of the address only campaign parameters and Google ad
+   click identifiers, of the referring page only its host name. */
 (() => {
   'use strict';
   const ID = 'G-095R4W93FR';
@@ -14,11 +16,49 @@
   const canonical = document.querySelector('link[rel="canonical"]')?.href;
   // Local previews and copies on other hosts never add visits to the statistics of formawww.pl.
   const live = /(?:^|\.)formawww\.pl$/.test(location.hostname);
+  // A campaign label, never a place for personal data: no e-mail address, no web address, nothing like a phone number.
+  const label = (key, value) => value.length <= 100 && /^[\p{L}\p{N} ._~+|-]+$/u.test(value) &&
+    (!/(?:\d[ .+-]?){9}/.test(value) || /^\d{15,20}$/.test(value) || (key === 'utm_id' && /^\d{1,20}$/.test(value)));
+  // The app on Android names itself instead of a website.
+  const apps = {'com.google.android.googlequicksearchbox': 'www.google.com', 'com.linkedin.android': 'www.linkedin.com', 'com.facebook.katana': 'www.facebook.com'};
+  // Only the host of an outside page: never its path or query, and nothing for moves within formawww.pl.
+  function referrer(address) {
+    try {
+      const from = new URL(address);
+      if (!['https:', 'http:', 'android-app:'].includes(from.protocol)) return '';
+      let host = from.hostname.toLowerCase().replace(/\.$/, '');
+      if (from.protocol === 'android-app:') host = Object.hasOwn(apps, host) ? apps[host] : '';
+      if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})$/.test(host) ||
+          host === 'formawww.pl' || host.endsWith('.formawww.pl')) return '';
+      return 'https://' + host + '/';
+    } catch { return ''; }
+  }
+  // Read once, as the page opens (the calculator later rewrites the address). Kept in memory only, sent only after consent.
+  function visit(url) {
+    const query = new URLSearchParams(location.search);
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'utm_id']) {
+      const value = query.get(key);
+      if (value && label(key, value)) url.searchParams.set(key, value);
+    }
+    for (const key of ['gclid', 'gbraid', 'wbraid']) {
+      const value = query.get(key);
+      if (value && /^[A-Za-z0-9_-]{10,512}$/.test(value)) url.searchParams.set(key, value);
+    }
+    // LinkedIn and Microsoft add these to paid clicks only. Their values identify a person's click, so they stay here.
+    const paid = query.has('li_fat_id') ? 'linkedin' : query.has('msclkid') ? 'bing' : '';
+    if (paid && !['utm_source', 'gclid', 'gbraid', 'wbraid'].some(key => url.searchParams.has(key))) {
+      url.searchParams.set('utm_source', paid); url.searchParams.set('utm_medium', 'cpc');
+    }
+    let from = referrer(document.referrer);
+    // Facebook's own apps often hide the referring page; the mark it adds to links still says where the visit began.
+    if (!from && !document.referrer && query.has('fbclid')) from = 'https://www.facebook.com/';
+    return Object.freeze({page_location: url.href, page_title: document.title.slice(0, 180), page_referrer: from});
+  }
   let metadata = null;
   try {
     const url = new URL(canonical);
     if (live && url.origin === 'https://formawww.pl' && validPaths.has(url.pathname) && !url.search && !url.hash) {
-      metadata = Object.freeze({page_location: url.href, page_title: document.title.slice(0, 180), page_referrer: ''});
+      metadata = visit(url);
     }
   } catch { /* Invalid metadata fails closed. */ }
   let frame = null;
@@ -28,7 +68,7 @@
   let leadPending = false;
   try {
     const from = new URL(document.referrer);
-    leadPending = location.pathname === '/dziekujemy.html' && from.origin === location.origin && from.pathname === '/kontakt.html' &&
+    leadPending = location.pathname === '/dziekujemy.html' && from.origin === location.origin && ['/kontakt.html', '/kontakt'].includes(from.pathname) &&
       performance.getEntriesByType('navigation')[0]?.type === 'navigate';
   } catch { /* No referrer: nothing to count. */ }
   window['ga-disable-' + ID] = true;
@@ -53,6 +93,7 @@
 
   function stop() {
     enabled = false;
+    leadPending = false; // Sent before consent, like every other event: not counted afterwards.
     window['ga-disable-' + ID] = true;
     // Stop synchronously, then destroy Google's timers/listeners and DOM context.
     try { frame?.contentWindow?.FormaWWWStopAnalytics?.(); } catch { /* Loading frame. */ }

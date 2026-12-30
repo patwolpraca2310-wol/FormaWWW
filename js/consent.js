@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const KEY = 'formawww.consent';
-  const VERSION = 2; // 2: named events (inquiry, contact, calculator) were added, so everyone is asked again.
+  const VERSION = 3; // 3: the source of a visit (campaign, referring host) was added, so everyone is asked again.
   const TTL = 180 * 24 * 60 * 60 * 1000;
   const banner = document.querySelector('[data-consent-banner]');
   const dialog = document.querySelector('[data-consent-dialog]');

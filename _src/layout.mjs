@@ -50,7 +50,7 @@ const consent = `<section class="consent-banner" data-consent-banner aria-label=
 <div class="consent-dialog-head"><p class="consent-title" id="consent-title">Ustawienia cookies</p><button class="consent-close" type="button" data-consent-close aria-label="Zamknij ustawienia cookies"></button></div>
 <p id="consent-description">Ty decydujesz o analityce. Zgodę możesz zmienić w każdej chwili. Formularz, kalkulator i cała strona działają również po odmowie.</p>
 <label class="consent-choice"><input type="checkbox" checked disabled><span><strong>Niezbędne, zawsze aktywne</strong><small>Pamięć przeglądarki zapamiętuje Twoją decyzję o cookies. Nie służy do śledzenia.</small></span></label>
-<label class="consent-choice"><input type="checkbox" data-consent-analytics><span><strong>Analityczne, opcjonalne</strong><small>Google Analytics 4 pokazuje, które podstrony są odwiedzane i czy ktoś wysłał zapytanie. Uruchamia się dopiero po zgodzie. Danych wpisanych w formularzu nie otrzymuje.</small></span></label>
+<label class="consent-choice"><input type="checkbox" data-consent-analytics><span><strong>Analityczne, opcjonalne</strong><small>Google Analytics 4 pokazuje, które podstrony są odwiedzane, skąd przychodzą odwiedzający i czy ktoś wysłał zapytanie. Uruchamia się dopiero po zgodzie. Danych wpisanych w formularzu nie otrzymuje.</small></span></label>
 <p><a href="polityka-prywatnosci.html#cookies">Polityka prywatności i szczegóły cookies</a></p>
 <div class="consent-actions"><button class="consent-button" type="button" data-consent-save>Zapisz wybór</button><button class="consent-button" type="button" data-consent-reject>Odrzucam analitykę</button></div>
 </dialog>
