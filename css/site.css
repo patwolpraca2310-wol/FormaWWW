@@ -10,7 +10,7 @@
 
 :root{
   --sky:#2a3fd4;--sky-bright:#4159f1;--sky-deep:#18259b;--lime:#d7f594;--ink:#11291f;--paper:#f4f2e9;--white:#fff;
-  --studio:radial-gradient(118% 125% at 66% 34%,#4159f1 0,#3049e2 24%,#2639c8 52%,#1b2ba8 78%,#151f86 100%);
+  --studio:radial-gradient(58% 52% at 74% 66%,#6b84ff52 0,#6b84ff00 72%),radial-gradient(120% 92% at 0% 100%,#0b1062a6 0,#0b106200 62%),radial-gradient(118% 125% at 66% 34%,#4761f6 0,#324be5 24%,#2537c4 52%,#19269f 78%,#111977 100%);
   --x:max(clamp(20px,4.4vw,76px),(100vw - 1760px)/2);--y:clamp(84px,10.4vw,184px);--gap:clamp(20px,2.4vw,40px);--edge:clamp(56px,min(9vw,13.5vh),168px);--edge:clamp(56px,min(9vw,13.5svh),168px);
   --type:Anybody,"Anybody Fallback",Arial,sans-serif;--out:cubic-bezier(.2,.8,.2,1);--both:cubic-bezier(.65,0,.15,1);
   --hair:color-mix(in srgb,currentColor 24%,transparent)
@@ -182,3 +182,13 @@ summary{padding-right:48px}
 @media(forced-colors:active){.button,.switch,.consent-button{border:2px solid}.switch :is([aria-pressed=true],[aria-selected=true]){forced-color-adjust:none;background:Highlight!important;color:HighlightText!important}summary::before,summary::after,:is(.ticks,.prose ul) li::before{forced-color-adjust:none;background:CanvasText!important}nav [aria-current]{text-decoration:underline!important}}
 @supports(height:1svh){@media(max-width:760px) and (min-height:521px),(max-width:1100px) and (orientation:portrait){.top-copy{--sign:min(74vw,31svh)}}}
 @media(max-width:350px){.button:not(.small){font-size:16.5px}}
+/* Depth: a soft light on flat areas, a shadow under what can be pressed. Sections with a skyline edge keep one flat colour, so no seam shows. */
+.dark:not(.edge){background-image:radial-gradient(90% 56% at 12% 0%,#1e4636 0,#1e463600 72%)}.footer{background-image:radial-gradient(78% 62% at 18% 0%,#21493a 0,#21493a00 70%)}.paper:not(.edge,.owner){background-image:linear-gradient(180deg,#f7f5ee,#f1eee3)}
+.button:not(.line){box-shadow:inset 0 1px 0 #ffffff59,0 16px 30px -20px rgb(6 12 66/.75)}.button{transition:--p .55s var(--out),color .2s,letter-spacing .35s var(--out),translate .3s var(--out),box-shadow .3s var(--out)}@media(hover:hover){.button:hover{translate:0 -2px}.button:not(.line):hover{box-shadow:inset 0 1px 0 #ffffff59,0 22px 34px -20px rgb(6 12 66/.8)}}.button:active{translate:0 0}
+.header.solid{box-shadow:0 14px 32px -22px rgb(3 10 7/.9)}#navigation>ul>li>[aria-current],#navigation>ul>li>[data-inside]{background-image:linear-gradient(var(--lime),var(--lime))}
+summary{transition:color .2s,padding-left .35s var(--out)}@media(hover:hover){summary:hover{padding-left:8px}}.footer li a{transition:translate .3s var(--out)}@media(hover:hover){.footer li a:hover{translate:4px 0}}
+.dock{box-shadow:0 -12px 28px -18px rgb(3 10 7/.8)}.table tbody th,.meter-box dd{font-variant-numeric:tabular-nums}
+
+/* Founder: the photograph on a block of the studio colour, the same family as the shapes. */
+.founder{position:relative;isolation:isolate;width:min(100% - 24px,380px);justify-self:start}.founder::before{content:"";position:absolute;z-index:-1;inset:26px -24px -24px 26px;background:var(--studio)}.founder img{display:block;width:100%;height:auto;box-shadow:0 28px 56px -26px rgb(9 20 15/.55)}
+.founder figcaption{position:absolute;left:0;bottom:0;display:grid;padding:14px 20px;background:#fff;color:var(--ink);line-height:1.35}.founder figcaption b{font-size:18px}.founder figcaption span{font-size:15px;opacity:.82}

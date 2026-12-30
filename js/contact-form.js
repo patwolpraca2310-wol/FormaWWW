@@ -33,7 +33,7 @@
     const requiredMessages = {
       service: "Wybierz temat lub opcję „Jeszcze nie wiem”.",
       name: "Podaj swoje imię.",
-      email: "Podaj adres e-mail, na który mogę odpowiedzieć.",
+      email: "Podaj adres e-mail, na który możemy odpowiedzieć.",
       message: "Napisz kilka słów o tym, czego potrzebuje Twoja firma."
     };
     if (field.required && !value) return requiredMessages[field.name];

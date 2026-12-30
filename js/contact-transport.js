@@ -18,7 +18,7 @@
     rate_limited: "Za dużo prób w krótkim czasie. Odczekaj minutę i wyślij jeszcze raz. Wpisane dane są nadal w formularzu.",
     daily_limit: "Z tej sieci wysłano dziś już kilka zgłoszeń, więc formularz przyjmie następne jutro. Zadzwoń albo napisz na adres podany na stronie. Wpisane dane są nadal w formularzu.",
     pending: "To samo zgłoszenie jest już przetwarzane, więc nie wysyłaj go drugi raz. W pilnej sprawie zadzwoń lub napisz na adres podany na stronie.",
-    delivery_unknown: "Nie mam pewności, czy wiadomość dotarła. Możesz bezpiecznie wysłać ją jeszcze raz bez zmian: ta sama treść nie przyjdzie drugi raz w ciągu doby. Wpisane dane są nadal w formularzu.",
+    delivery_unknown: "Nie mamy pewności, czy wiadomość dotarła. Możesz bezpiecznie wysłać ją jeszcze raz bez zmian: ta sama treść nie przyjdzie drugi raz w ciągu doby. Wpisane dane są nadal w formularzu.",
     delivery_failed: "Wiadomość nie została wysłana, bo nie przyjęła jej usługa pocztowa. Spróbuj później albo zadzwoń. Wpisane dane są nadal w formularzu.",
     server_error: "Formularz chwilowo nie działa. Spróbuj później albo zadzwoń. Wpisane dane są nadal w formularzu.",
     request_timeout: "Serwer nie odpowiedział na czas, więc nie wiadomo, czy wiadomość dotarła. Wyślij ją jeszcze raz bez zmian. Wpisane dane są nadal w formularzu.",

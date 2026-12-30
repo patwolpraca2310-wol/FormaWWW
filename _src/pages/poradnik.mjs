@@ -15,5 +15,5 @@ export default {
 ${APPROVED.articles ? '' : draft('Wersje robocze artykułów, przed zatwierdzeniem przez właściciela.')}
 <ol>${ARTICLES.map(a => `<li class="fills"><article><h3><a href="${a.file}">${a.name}</a></h3><p>${a.text}</p></article></li>`).join('\n')}</ol>
 </section>
-${closing({title: 'Masz pytanie, na które nie ma tu odpowiedzi?', text: 'Zadaj je. Odpowiem na Twoim przykładzie, a pierwsza konsultacja jest bezpłatna.'})}`
+${closing({title: 'Masz pytanie, na które nie ma tu odpowiedzi?', text: 'Zadaj je. Odpowiemy na Twoim przykładzie, a pierwsza konsultacja jest bezpłatna.'})}`
 };

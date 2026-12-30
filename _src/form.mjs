@@ -3,7 +3,7 @@ const field = (p, name, label, attrs, {optional = false, hint = '', wrap = '', t
 export const website = (p, wrap = '') => field(p, 'website', 'Adres obecnej strony', 'type="url" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="2048"', {optional: true, hint: 'Na przykład twojafirma.pl', wrap});
 export const name = p => field(p, 'name', 'Imię', 'type="text" autocomplete="given-name" maxlength="100"');
 export const email = p => field(p, 'email', 'E-mail', 'type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254"');
-export const phone = p => field(p, 'phone', 'Telefon', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="50"', {optional: true, hint: 'Podaj numer, jeżeli mam oddzwonić.'});
+export const phone = p => field(p, 'phone', 'Telefon', 'type="tel" inputmode="tel" autocomplete="tel" maxlength="50"', {optional: true, hint: 'Podaj numer, jeżeli mamy oddzwonić.'});
 export const company = p => field(p, 'company', 'Nazwa firmy', 'type="text" autocomplete="organization" maxlength="160"', {optional: true});
 export const contactFields = (p, {website: wrap = ''} = {}) => `<div class="fields fields-two">${name(p)}${email(p)}${phone(p)}${company(p)}${website(p, wrap)}</div>`;
 export const trap = p => `<div class="trap" aria-hidden="true"><label for="${p}-fax">Pozostaw to pole puste</label><input id="${p}-fax" name="fax_number" type="text" tabindex="-1" autocomplete="off"></div>`;

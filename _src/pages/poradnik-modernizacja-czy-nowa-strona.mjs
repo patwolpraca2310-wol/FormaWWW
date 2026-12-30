@@ -1,7 +1,7 @@
 import {article} from '../articles.mjs';
 import {short} from '../text.mjs';
 const faq = [
-  ['Co przygotować przed rozmową o modernizacji?', 'Adres strony, dostęp do domeny i hostingu oraz trzy rzeczy, które najbardziej przeszkadzają. Resztę sprawdzam na początku.'],
+  ['Co przygotować przed rozmową o modernizacji?', 'Adres strony, dostęp do domeny i hostingu oraz trzy rzeczy, które najbardziej przeszkadzają. Resztę sprawdzamy na początku.'],
   ['Czy muszę zmieniać domenę?', 'Nie. Nowa strona może działać pod dotychczasowym adresem. Zmiana domeny ma sens tylko wtedy, gdy zmienia się nazwa firmy albo obecny adres przeszkadza.'],
   ['Czy strona będzie niedostępna podczas prac?', 'Nie musi. Nową wersję buduje się obok starej, a podmienia dopiero po akceptacji.'],
   ['Ile lat powinna działać strona?', 'Nie ma jednej liczby. O wymianie decyduje to, czy strona nadal mówi prawdę o firmie, działa na telefonie i pozwala wygodnie się skontaktować, a nie data jej powstania.']
@@ -26,5 +26,5 @@ export default article(1, {
 <ul><li><b>Adresy podstron.</b> Jeżeli muszą się zmienić, każdy stary adres powinien prowadzić do nowego. To przekierowanie stałe, oznaczane numerem 301.</li><li><b>Treści, które przyprowadzają klientów.</b> Sprawdź w Search Console, na jakie podstrony ludzie wchodzą z Google.</li><li><b>Dostępy.</b> Domena, hosting, poczta, statystyki i wizytówka Google powinny należeć do Twojej firmy.</li><li><b>Poczta.</b> Zmiana hostingu może wyłączyć skrzynki w tej samej domenie. Zaplanuj to osobno.</li><li><b>Kopia starej strony.</b> Pliki i baza danych zapisane, zanim cokolwiek się zmieni.</li></ul>`],
     ['etapami', 'Modernizacja etapami', `<p>Modernizacja nie musi być jednym dużym zleceniem. Zacznij od podstrony, która ma największe znaczenie, zwykle głównej albo najważniejszej usługi. Sprawdź efekt i dopiero potem zdecyduj o reszcie.</p><p>Taki sposób działa, gdy obecna strona pozwala mieszać stare i nowe części. Jeżeli nie pozwala, lepiej poczekać i zrobić całość raz.</p><p>Na stronie o <a href="modernizacja-stron-internetowych.html">modernizacji</a> możesz zaznaczyć objawy swojej strony i od razu zobaczyć podpowiedź.</p>`]
   ],
-  end: {title: 'Pokaż mi swoją stronę', text: 'Podaj adres w formularzu. Podczas bezpłatnej rozmowy powiem, co warto zostawić, co zmienić i czy w ogóle warto zaczynać.', preset: 'modernizacja', topic: 'redesign'}
+  end: {title: 'Pokaż nam swoją stronę', text: 'Podaj adres w formularzu. Podczas bezpłatnej rozmowy powiemy, co warto zostawić, co zmienić i czy w ogóle warto zaczynać.', preset: 'modernizacja', topic: 'redesign'}
 });

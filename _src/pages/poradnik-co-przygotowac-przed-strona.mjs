@@ -11,7 +11,7 @@ const questions = [
   ['Kiedy i dlaczego strona ma być gotowa?', 'Targi, sezon, nowa usługa. Powód pomaga ustalić kolejność prac.']
 ];
 const faq = [
-  ['Czy muszę mieć gotowe teksty?', 'Nie. Wystarczą fakty i odpowiedzi na pytania. Teksty możesz napisać samodzielnie albo zlecić razem ze stroną.'],
+  ['Czy muszę mieć gotowe teksty?', 'Nie. Wystarczą fakty i odpowiedzi na pytania. Teksty możesz napisać samodzielnie albo <a href="tresci-i-blog.html">zlecić</a> razem ze stroną.'],
   ['Czy potrzebuję profesjonalnych zdjęć?', 'Dobre, prawdziwe zdjęcia pomagają, ale nie muszą być gotowe na początku. Najpierw ustalamy, co ma być na nich widać. Zdjęcia z telefonu przy dziennym świetle często wystarczą na start.'],
   ['Czy potrzebuję logo?', 'Nie zawsze. Mała firma może zacząć od dobrze zapisanej nazwy. Jeżeli masz logo, poszukaj pliku w formacie SVG, PDF albo AI.'],
   ['Czy trzeba kupić domenę przed rozmową?', 'Nie trzeba, ale warto sprawdzić, czy nazwa jest wolna. Domenę zarejestruj na swoją firmę, a nie na wykonawcę.']
@@ -36,7 +36,7 @@ export default article(2, {
 <tr><th scope="row">Search Console i statystyki</th><td>Informacje, skąd przychodzą odwiedzający.</td></tr>
 </tbody></table></div>
 <p class="warning"><b>Nie wysyłaj haseł e-mailem ani przez formularz.</b> Najbezpieczniej zaprosić wykonawcę jako osobnego użytkownika, a po zakończeniu prac usunąć jego dostęp.</p>`],
-    ['nie-musisz', 'Czego nie musisz przygotowywać', `<ul><li>Projektu graficznego ani szkicu strony.</li><li>Listy słów kluczowych.</li><li>Decyzji, w jakiej technologii ma powstać strona.</li><li>Dokładnej liczby podstron.</li></ul><p>To zadania wykonawcy. Twoja rola to znajomość firmy i klientów. Dobrze zadane pytania wydobędą resztę.</p>`],
+    ['nie-musisz', 'Czego nie musisz przygotowywać', `<ul><li>Projektu graficznego ani szkicu strony.</li><li>Listy słów kluczowych.</li><li>Decyzji, w jakiej technologii ma powstać strona.</li><li>Dokładnej liczby podstron.</li></ul><p>To zadania wykonawcy, na przykład przy <a href="tworzenie-stron-internetowych.html">tworzeniu strony od zera</a>. Twoja rola to znajomość firmy i klientów. Dobrze zadane pytania wydobędą resztę.</p>`],
     ['pierwsza-rozmowa', 'Jak wykorzystać pierwszą rozmowę', `<p>Rozmowa ma pomóc obu stronom. Zwróć uwagę, czy wykonawca pyta o klientów i cel, czy od razu o kolory. Poproś, żeby powiedział też, z czego możesz zrezygnować. Zapytaj o kolejne kroki, koszty i to, kto będzie z Tobą pracować.</p><p>Jeżeli chcesz przed rozmową poznać rząd wielkości, zajrzyj do tekstu <a href="poradnik/od-czego-zalezy-cena-strony.html">od czego zależy cena strony</a> albo do <a href="kalkulator-wyceny.html">kalkulatora</a>.</p>`]
   ],
   end: {title: 'Masz odpowiedzi choćby na dwa pytania?', text: 'To wystarczy, żeby zacząć. Resztę ustalimy podczas bezpłatnej rozmowy.', preset: 'nowa', topic: 'new-website'}

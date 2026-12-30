@@ -2,7 +2,7 @@
 import {SITE, BRAND, SERVICES} from './config.mjs';
 import {esc, mark, typo, spaced, urlOf, crumbsNode, plain, has} from './lib.mjs';
 
-export const NAV = [['oferta.html', 'Oferta'], ['kalkulator-wyceny.html', 'Kalkulator wyceny'], ['o-formawww.html', 'O FormaWWW'], ['poradnik.html', 'Poradnik'], ['kontakt.html', 'Kontakt']];
+export const NAV = [['oferta.html', 'Oferta'], ['kalkulator-wyceny.html', 'Kalkulator wyceny'], ['o-formawww.html', 'O nas'], ['poradnik.html', 'Poradnik'], ['kontakt.html', 'Kontakt']];
 const arrow = '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 5l7 7-7 7"/></svg>';
 export const more = (href, text) => `<a class="more" href="${href}">${text}${arrow}</a>`;
 export const button = (href, text, kind = '') => `<a class="button${kind ? ' ' + kind : ''}" href="${href}">${text}</a>`;
@@ -42,8 +42,8 @@ ${signBox(sign, signAttrs)}
 </section>`;
 
 const consent = `<section class="consent-banner" data-consent-banner aria-label="Zgoda na cookies" hidden>
-<p class="consent-title">Czy mogę liczyć odwiedziny?</p>
-<p>Za Twoją zgodą korzystam z Google Analytics, aby lepiej rozumieć, jak odwiedzający korzystają ze strony. Odmowa nie ogranicza jej działania. <a href="polityka-prywatnosci.html#cookies">Więcej o prywatności</a></p>
+<p class="consent-title">Czy możemy liczyć odwiedziny?</p>
+<p>Za Twoją zgodą korzystamy z Google Analytics, aby lepiej rozumieć, jak odwiedzający korzystają ze strony. Odmowa nie ogranicza jej działania. <a href="polityka-prywatnosci.html#cookies">Więcej o prywatności</a></p>
 <div class="consent-actions"><button class="consent-button" type="button" data-consent-accept>Akceptuję analitykę</button><button class="consent-button" type="button" data-consent-reject>Odrzucam</button><button class="consent-button secondary" type="button" data-consent-open>Ustawienia</button></div>
 </section>
 <dialog class="consent-dialog" data-consent-dialog aria-labelledby="consent-title" aria-describedby="consent-description">
@@ -74,7 +74,7 @@ ${NAV.map(([f, n]) => f === 'oferta.html' ? `<li class="with-panel"><a href="${f
 const footer = (file, credits) => `<footer class="footer">
 <a href="index.html" class="footer-brand" aria-label="FormaWWW, strona główna">Forma<span>WWW</span></a>
 <div class="footer-grid">
-<address><b>FormaWWW, Patryk Wołoszyn</b><br>${BRAND.street}, ${BRAND.zip} ${BRAND.city}<br>NIP ${BRAND.nip}, REGON ${BRAND.regon}<br><a href="tel:${BRAND.phone}">${BRAND.phoneText}</a><br><a href="mailto:${BRAND.email}">${BRAND.email}</a></address>
+<address><b>FormaWWW</b><br>Strony internetowe dla firm z całej Polski<br><a href="tel:${BRAND.phone}">${BRAND.phoneText}</a><br><a href="mailto:${BRAND.email}">${BRAND.email}</a><br><a href="kontakt.html#dane">Dane firmy</a></address>
 <nav aria-label="Usługi"><ul>${SERVICES.map(s => `<li><a href="${s.file}">${s.name}</a></li>`).join('')}</ul></nav>
 <nav aria-label="Strony serwisu"><ul>${NAV.map(([f, n]) => `<li><a href="${f}">${n}</a></li>`).join('')}</ul></nav>
 <nav aria-label="Informacje prawne"><ul><li><a href="polityka-prywatnosci.html">Polityka prywatności</a></li><li><a href="regulamin.html">Regulamin</a></li><li><a href="polityka-prywatnosci.html#cookies" data-consent-open>Ustawienia cookies</a></li><li><a href="#top">Wróć na początek</a></li></ul></nav>

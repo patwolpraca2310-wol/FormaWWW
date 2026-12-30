@@ -1,7 +1,7 @@
 // Małe narzędzia generatora: typografia, adresy, dane strukturalne.
 import {createHash} from 'node:crypto';
 import {readFileSync, existsSync} from 'node:fs';
-import {SITE, BRAND, SERVICES} from './config.mjs';
+import {SITE, BRAND, SERVICES, OWNER} from './config.mjs';
 
 export const ROOT = new URL('../', import.meta.url);
 export const read = file => readFileSync(new URL(file, ROOT), 'utf8');
@@ -37,15 +37,14 @@ export const urlOf = file => SITE + (file === 'index.html' ? '' : file);
 
 const id = x => SITE + '#' + x;
 export const brandNode = () => ({
-  '@type': 'ProfessionalService', '@id': id('brand'), name: BRAND.name, url: SITE, description: 'Tworzenie i modernizacja stron internetowych dla firm z całej Polski.',
+  '@type': 'Organization', '@id': id('brand'), name: BRAND.name, url: SITE, description: 'Tworzenie i modernizacja stron internetowych, SEO, opieka techniczna i treści dla firm z całej Polski.', slogan: 'Strony internetowe w dobrej formie',
   image: SITE + 'assets/images/og/formawww.jpg', logo: SITE + 'assets/icons/logo-512.png', email: BRAND.email, telephone: BRAND.phone, taxID: BRAND.nip,
-  address: {'@type': 'PostalAddress', streetAddress: BRAND.street, postalCode: BRAND.zip, addressLocality: BRAND.city, addressRegion: BRAND.region, addressCountry: 'PL'},
-  areaServed: [{'@type': 'Country', name: 'Polska'}, {'@type': 'AdministrativeArea', name: 'Dolny Śląsk'}, {'@type': 'City', name: 'Wrocław'}, {'@type': 'City', name: 'Niemcza'}],
+  areaServed: [{'@type': 'Country', name: 'Polska'}, {'@type': 'AdministrativeArea', name: 'Dolny Śląsk'}, {'@type': 'City', name: 'Wrocław'}], knowsAbout: SERVICES.map(s => s.name),
   founder: {'@id': id('patryk-woloszyn')}, makesOffer: SERVICES.map(s => ({'@type': 'Offer', itemOffered: {'@id': id('usluga-' + s.id)}}))
 });
-export const personNode = () => ({'@type': 'Person', '@id': id('patryk-woloszyn'), name: BRAND.owner, url: SITE + 'o-formawww.html', email: BRAND.email, telephone: BRAND.phone, worksFor: {'@id': id('brand')}});
+export const personNode = () => ({'@type': 'Person', '@id': id('patryk-woloszyn'), name: BRAND.owner, jobTitle: 'Założyciel FormaWWW', url: SITE + 'o-formawww.html', image: SITE + 'assets/images/' + OWNER.photo, worksFor: {'@id': id('brand')}});
 export const serviceNode = s => ({'@type': 'Service', '@id': id('usluga-' + s.id), name: s.name, serviceType: s.name, description: s.service, url: SITE + s.file,
-  provider: {'@type': 'ProfessionalService', '@id': id('brand'), name: BRAND.name, url: SITE}, areaServed: [{'@type': 'Country', name: 'Polska'}, {'@type': 'AdministrativeArea', name: 'Dolny Śląsk'}, {'@type': 'City', name: 'Wrocław'}]});
+  provider: {'@type': 'Organization', '@id': id('brand'), name: BRAND.name, url: SITE}, areaServed: [{'@type': 'Country', name: 'Polska'}, {'@type': 'AdministrativeArea', name: 'Dolny Śląsk'}, {'@type': 'City', name: 'Wrocław'}]});
 export const siteNode = () => ({'@type': 'WebSite', '@id': id('website'), url: SITE, name: BRAND.name, inLanguage: 'pl-PL', publisher: {'@id': id('brand')}});
 export const faqNode = (url, faq) => ({'@type': 'FAQPage', '@id': url + '#faq', inLanguage: 'pl-PL', mainEntity: faq.map(([q, a]) => ({'@type': 'Question', name: plain(q), acceptedAnswer: {'@type': 'Answer', text: plain(a)}}))});
 export const crumbsNode = (url, trail) => ({'@type': 'BreadcrumbList', '@id': url + '#sciezka', itemListElement: trail.map(([name, file], i) => ({'@type': 'ListItem', position: i + 1, name, item: urlOf(file)}))});

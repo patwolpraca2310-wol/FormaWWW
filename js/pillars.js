@@ -111,11 +111,12 @@ window.FormaPillars = (() => {
     float j = noise(gl_FragCoord.xy), ao = open(vP+N*.05,N), nl = clamp((dot(N,L)+.1)/1.1,0.,1.), s = nl>0. ? lamp(vP+N*.4,j) : 0.;
     float wall = 1.-abs(N.y), up = vP.y-at(vP.xz+N.xz*2.5,2.5).a*TOP;
     vec4 around = at(vP.xz+N.xz*4.,6.); vec3 near = mix(floorC, lin(around.rgb), clamp(around.a*TOP/5.,0.,1.));
-    vec3 c = B*vec3(1.,.985,.94)*nl*s;
+    vec3 c = B*vec3(1.035,.995,.925)*nl*s; // A slightly warmer lamp.
     c += pow(B,vec3(1.4))*vec3(.29,.34,.28)*ao*mix(1., mix(.32,1.,smoothstep(-1.,11.,up)), wall);
     c += near*mix(B,vec3(.5),.35)*.9*wall*exp(-max(up,0.)*.2)*smoothstep(-1.5,1.5,up); // Light from the floor.
     vec3 R = reflect(-V,N); float F = .055+.945*pow(1.-clamp(dot(N,V),0.,1.),5.);
     c += room(R)*F*mix(ao,1.,.2)*mix(.3,1.,s)*(1.-matt*.72);
+    c += vec3(.2,.3,1.)*pow(1.-clamp(dot(N,V),0.,1.),3.)*.17*ao*(1.-matt); // A cool rim of light separates the shape from the blue studio.
     color = vec4(film(c)+(j-.5)/255., 1.);
   }`;
   // The floor only adds shadow, reflections and coloured light to the page behind the canvas.

@@ -10,7 +10,8 @@ const data=JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?
 
 test('home: structured data repeats only facts visible on the page',()=>{
   const firm=data.find(x=>x['@id'].endsWith('#brand'));
-  for(const text of [firm.name,firm.email,firm.address.streetAddress,firm.address.postalCode,firm.address.addressLocality,'Wrocławia','całej Polski',data.find(x=>x['@type']==='Person').name])assert.ok(visible.includes(text),text);
+  assert.equal(firm['@type'],'Organization');assert.equal(firm.address,undefined);
+  for(const text of [firm.name,firm.email,'Wrocławia','całej Polski',data.find(x=>x['@type']==='Person').name])assert.ok(visible.includes(text),text);
   assert.ok(html.includes('tel:'+firm.telephone));
   assert.ok(!/aggregateRating|review|priceRange|openingHours/i.test(JSON.stringify(data)));
   const ids=new Set(data.map(x=>x['@id']));for(const offer of firm.makesOffer)assert.ok(ids.has(offer.itemOffered['@id']));

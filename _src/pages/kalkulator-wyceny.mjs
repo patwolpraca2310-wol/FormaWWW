@@ -33,7 +33,7 @@ const faq = [
   ['Dlaczego widełki, a nie jedna kwota?', 'Bo dwie strony o tej samej liczbie podstron mogą wymagać innej pracy. Różnicę robi stan materiałów, złożoność układu i to, ile razy będziemy coś zmieniać. Rozmowa pozwala zawęzić widełki do konkretnej ceny.'],
   ['Czy mogę zacząć od mniejszego zakresu?', 'Tak. Często rozsądniej uruchomić mniejszą stronę i rozwijać ją, gdy wiadomo, o co pytają klienci. Zaznacz w kalkulatorze tylko to, co jest potrzebne na start.'],
   ['Czego nie obejmują te kwoty?', 'Domeny, hostingu, płatnych licencji i abonamentów zewnętrznych usług, na przykład systemu rezerwacji. To koszty dostawców, dlatego ustalamy je osobno.'],
-  ['Co się dzieje z moimi odpowiedziami?', 'Cena liczy się w Twojej przeglądarce i nikt jej nie zapisuje. Odpowiedzi trafiają do mnie dopiero wtedy, gdy na końcu wyślesz formularz. Szczegóły opisuje <a href="polityka-prywatnosci.html">polityka prywatności</a>.'],
+  ['Co się dzieje z moimi odpowiedziami?', 'Cena liczy się w Twojej przeglądarce i nikt jej nie zapisuje. Odpowiedzi trafiają do nas dopiero wtedy, gdy na końcu wyślesz formularz. Szczegóły opisuje <a href="polityka-prywatnosci.html">polityka prywatności</a>.'],
   ['Czy po wysłaniu zakresu muszę coś zamawiać?', 'Nie. Wysłanie zakresu to początek rozmowy. Do niczego nie zobowiązuje i nic nie kosztuje.']
 ];
 
@@ -43,7 +43,7 @@ const rates = [
   ['Nowa strona: podstawa i pierwsza podstrona', 'Rozmowa, układ treści, wygląd, wersja na komputer, tablet i telefon, techniczne podstawy SEO, testy i publikacja. Kwota zależy od rodzaju strony.', range(all(b))],
   ['Modernizacja: podstawa i pierwsza podstrona', 'To samo, ale na podstawie tego, co już działa.', range(all(C.base.modernizacja))],
   ['Każda kolejna podstrona', `Nowa strona. Przy modernizacji ${range(C.page.modernizacja)}. Od jedenastej podstrony obie stawki maleją, bo układy zaczynają się powtarzać.`, range(C.page.nowa)],
-  ['Teksty na jedną podstronę', 'Mniej, gdy porządkuję to, co już masz. Więcej, gdy piszę od zera.', range(all(C.content))],
+  ['Teksty na jedną podstronę', 'Mniej, gdy porządkujemy to, co już masz. Więcej, gdy piszemy od zera.', range(all(C.content))],
   ['Projekt indywidualny', 'Układ każdej ważnej podstrony od zera. Animacje i elementy 3D kosztują więcej.', range(all(C.design))],
   ['Jedna dodatkowa funkcja lub połączenie', 'Na przykład mapa, newsletter, blog, druga wersja językowa albo kalkulator.', range([all(C.links)[0], all(C.extras)[1]])],
   ['SEO lokalne', 'Dane firmy, wizytówka Google i treści o obszarze działania. Techniczne podstawy SEO są w cenie strony.', range(C.seo.lokalne)],
@@ -80,10 +80,10 @@ ${STEPS.map(step).join('\n')}
 <h3 id="calc-contact-t" tabindex="-1">Wyślij ten zakres i umów bezpłatną rozmowę</h3><p class="note">Pola bez dopisku „opcjonalnie” są wymagane.</p>
 ${errors('calc')}${trap('calc')}<input type="hidden" name="service" value="new-website">
 ${contactFields('calc', {website: ' data-site-address'})}
-<div class="form-end"><button class="button dark" type="submit" data-contact-submit disabled><span data-submit-label>Wyślij zakres</span></button><p class="form-note">Dane wykorzystam tylko do odpowiedzi na to zapytanie. <a href="polityka-prywatnosci.html">Polityka prywatności</a></p></div>
+<div class="form-end"><button class="button dark" type="submit" data-contact-submit disabled><span data-submit-label>Wyślij zakres</span></button><p class="form-note">Dane wykorzystamy tylko do odpowiedzi na to zapytanie. <a href="polityka-prywatnosci.html">Polityka prywatności</a></p></div>
 <p class="form-status" data-form-status role="status" aria-live="polite" aria-atomic="true" tabindex="-1"></p>
 </form></section>
-<section class="step done-step" data-sent aria-labelledby="done-t" hidden><h2 id="done-t" tabindex="-1" data-done-title>Dziękuję, zakres dotarł</h2><p class="lead" data-done-text></p>
+<section class="step done-step" data-sent aria-labelledby="done-t" hidden><h2 id="done-t" tabindex="-1" data-done-title>Dziękujemy, zakres dotarł</h2><p class="lead" data-done-text></p>
 <h3>Zapisany zakres</h3><dl class="done-list" data-done-list></dl>
 <div class="actions">${button('index.html', 'Wróć na stronę główną')}${button('poradnik.html', 'Zajrzyj do poradnika', 'line')}</div></section>
 <div class="calc-nav"><button class="calc-back" type="button" data-back hidden>Wstecz</button><p class="calc-mini" aria-hidden="true"><span><span data-count>Krok 1 z ${STEPS.length}</span>${C.approved ? '' : '<span>, stawki robocze</span>'}</span><b data-sum></b></p><button class="button calc-next" type="button" data-next><span class="calc-next-long">Dalej: <span data-next-name>Wygląd</span></span></button></div></div>
@@ -103,7 +103,7 @@ ${priceNote}
 
 <section class="band dark" aria-labelledby="lower-title">
 <div class="head"><h2 id="lower-title">Jak zmniejszyć koszt, nie psując strony</h2><p>Na tym można oszczędzić bez szkody dla klientów, którzy będą z niej korzystać.</p></div>
-<dl class="pairs"><div><dt>Zacznij od czterech podstron</dt><dd>Strona główna, oferta, o firmie i kontakt wystarczą na start. Kolejne dodamy, gdy będzie o czym na nich pisać.</dd></div><div><dt>Przygotuj materiały</dt><dd>Lista usług, zdjęcia i pytania klientów zebrane w jednym miejscu skracają pracę bardziej niż gotowy projekt graficzny.</dd></div><div><dt>Odłóż rzadkie funkcje</dt><dd>Panel do edycji nie ma sensu, jeżeli treść zmieniasz dwa razy w roku. Taką zmianę szybciej zlecić.</dd></div><div><dt>Nie wyrzucaj dobrych treści</dt><dd>Przy modernizacji sprawdzam, co działa. Każdy tekst, który zostaje, to mniej pracy.</dd></div></dl>
+<dl class="pairs"><div><dt>Zacznij od czterech podstron</dt><dd>Strona główna, oferta, o firmie i kontakt wystarczą na start. Kolejne dodamy, gdy będzie o czym na nich pisać.</dd></div><div><dt>Przygotuj materiały</dt><dd>Lista usług, zdjęcia i pytania klientów zebrane w jednym miejscu skracają pracę bardziej niż gotowy projekt graficzny.</dd></div><div><dt>Odłóż rzadkie funkcje</dt><dd>Panel do edycji nie ma sensu, jeżeli treść zmieniasz dwa razy w roku. Taką zmianę szybciej zlecić.</dd></div><div><dt>Nie wyrzucaj dobrych treści</dt><dd>Przy modernizacji sprawdzamy, co działa. Każdy tekst, który zostaje, to mniej pracy.</dd></div></dl>
 </section>
 
 ${faqBlock('Pytania o wycenę', faq)}

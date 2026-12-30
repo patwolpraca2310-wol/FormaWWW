@@ -3,11 +3,11 @@ import {top, button, closing, faqBlock, talk} from '../layout.mjs';
 import {serviceNode, faqNode, urlOf} from '../lib.mjs';
 const S = SERVICES[4];
 const faq = [
-  ['Skąd będziesz wiedzieć, co napisać o mojej firmie?', 'Z rozmowy z Tobą, z pytań, które zadają klienci, i z materiałów, które już masz: ofert, wiadomości, starych tekstów. Nie wymyślam faktów. Jeżeli czegoś brakuje, dopytuję.'],
-  ['Czy mogę napisać teksty samodzielnie?', 'Tak. Mogę je potem skrócić, uporządkować i dopasować do układu strony. To tańsze niż pisanie od początku.'],
+  ['Skąd będziecie wiedzieć, co napisać o mojej firmie?', 'Z rozmowy z Tobą, z pytań, które zadają klienci, i z materiałów, które już masz: ofert, wiadomości, starych tekstów. Nie wymyślamy faktów. Jeżeli czegoś brakuje, dopytujemy.'],
+  ['Czy mogę napisać teksty samodzielnie?', 'Tak. Możemy je potem skrócić, uporządkować i dopasować do układu strony. To tańsze niż pisanie od początku.'],
   ['Ile artykułów powinien mieć blog firmowy?', 'Lepiej kilka, które naprawdę odpowiadają na pytania, niż kilkadziesiąt napisanych dla samej liczby. Ważniejsza od częstotliwości jest przydatność i aktualność.'],
   ['Kto zatwierdza treści?', 'Ty. Tekst trafia na stronę dopiero po Twojej akceptacji, bo to Ty odpowiadasz za to, co firma obiecuje klientom.'],
-  ['Czy tekst może szybko poprawić pozycję w Google?', 'Dobra treść pomaga wyszukiwarce zrozumieć stronę, ale nie działa jak przełącznik. Efekty zależą też od konkurencji i historii domeny. Więcej o tym piszę na stronie o <a href="seo-i-optymalizacja.html">SEO</a>.']
+  ['Czy tekst może szybko poprawić pozycję w Google?', 'Dobra treść pomaga wyszukiwarce zrozumieć stronę, ale nie działa jak przełącznik. Efekty zależą też od konkurencji i historii domeny. Więcej o tym piszemy na stronie o <a href="seo-i-optymalizacja.html">SEO</a>.']
 ];
 const plans = [
   ['Montaż okien', 'Ile trwa wymiana okien w mieszkaniu?', 'Czas zależy głównie od liczby okien i dostępu do ścian. Tu podajesz własną liczbę godzin na jedno okno.', ['Co wydłuża montaż?', 'Jak przygotować mieszkanie?', 'Co zostaje do zrobienia po wyjściu ekipy?'], 'Umów pomiar'],
@@ -20,11 +20,11 @@ const swaps = [
   ['Zapraszamy do zapoznania się z ofertą', 'Zobacz, co obejmuje przegląd roweru.']
 ];
 export default {
-  title: 'Treści na stronę i blog firmowy | FormaWWW',
-  description: 'Piszę opisy usług, teksty na stronę główną i artykuły na blog, językiem Twoich klientów. Zobacz, jak pytanie klienta zamienia się w artykuł.',
+  title: 'Teksty na stronę internetową i blog firmowy | FormaWWW',
+  description: 'Piszemy opisy usług, teksty na stronę główną i artykuły na blog, językiem Twoich klientów. Zobacz, jak pytanie klienta zamienia się w artykuł.',
   sign: 'tekst', css: ['css/service.css'], js: ['js/service.js'], trail: [['Oferta', 'oferta.html'], ['Treści i blog', S.file]],
   schema: [serviceNode(S), faqNode(urlOf(S.file), faq)],
-  body: `${top({title: 'Treści, po których klient wie, co dalej', lead: 'Piszę opisy usług, teksty na stronę główną i artykuły na blog. Krótko, konkretnie i językiem Twoich klientów.', actions: button(talk(S.topic), 'Umów bezpłatną konsultację') + button('kalkulator-wyceny.html?start=tresci', 'Policz orientacyjną cenę', 'line'), trail: [['Oferta', 'oferta.html'], ['Treści i blog', S.file]], sign: 'tekst'})}
+  body: `${top({title: 'Treści, po których klient wie, co dalej', lead: 'Piszemy opisy usług, teksty na stronę główną i artykuły na blog. Krótko, konkretnie i językiem Twoich klientów.', actions: button(talk(S.topic), 'Umów bezpłatną konsultację') + button('kalkulator-wyceny.html?start=tresci', 'Policz orientacyjną cenę', 'line'), trail: [['Oferta', 'oferta.html'], ['Treści i blog', S.file]], sign: 'tekst'})}
 
 <section class="band white edge plan" aria-labelledby="plan-title">
 <div class="head"><h2 id="plan-title">Od pytania klienta do artykułu</h2><p>Dobry temat już masz. To pytanie, na które odpowiadasz przez telefon trzeci raz w tym tygodniu.</p></div>
@@ -43,7 +43,7 @@ ${plans.map(([b, q, a, h, c], i) => `<div class="outline" id="plan-${i}"><p clas
 <section class="band paper blog" aria-labelledby="blog-title">
 <h2 id="blog-title">Czy Twoja firma potrzebuje bloga?</h2>
 <div class="yes-no"><div><h3>Tak, jeżeli</h3><ul class="ticks"><li>klienci długo się zastanawiają i szukają wiedzy przed zakupem,</li><li>te same pytania wracają w rozmowach i wiadomościach,</li><li>masz doświadczenie, którym możesz się podzielić na przykładach.</li></ul></div><div><h3>Jeszcze nie, jeżeli</h3><ul class="ticks"><li>podstrony usług są puste albo nieaktualne,</li><li>nikt nie będzie miał czasu sprawdzać tekstów,</li><li>jedynym celem jest częste publikowanie czegokolwiek.</li></ul></div></div>
-<p class="after">Najpierw opisujemy usługi, potem ewentualnie rozwijamy blog. Przykład takiego podejścia znajdziesz w moim <a href="poradnik.html">poradniku</a>.</p>
+<p class="after">Najpierw opisujemy usługi, potem ewentualnie rozwijamy blog. Przykład takiego podejścia znajdziesz w naszym <a href="poradnik.html">poradniku</a>.</p>
 </section>
 
 ${faqBlock('Pytania o teksty', faq)}

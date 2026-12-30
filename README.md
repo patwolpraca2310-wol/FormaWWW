@@ -48,7 +48,17 @@ Stawki kalkulatora są przyjęte (`approved: true`). Pole `tax` opisuje status p
 
 Klauzula o orientacyjnym charakterze wyceny jest zapisana raz, w stałej `NOTICE`, i stoi przy każdej cenie na stronie.
 
-Zdjęcie właściciela wpisuje się w `OWNER.photo`, a potwierdzone doświadczenie w `OWNER.experience`. Dopóki pola są puste, strona pokazuje znak F i nie podaje żadnych deklaracji.
+Zdjęcie założyciela wskazuje `OWNER.photo` (wymiary w `width` i `height`), a potwierdzone doświadczenie `OWNER.experience`. Pusta lista ukrywa ten fragment.
+
+## Zasady treści
+
+- FormaWWW mówi jako firma („tworzymy”, „sprawdzamy”), nie w pierwszej osobie liczby pojedynczej. Nie dopisujemy zespołu ani pracowników, których nie ma.
+- Ulica i miejscowość pojawiają się tylko tam, gdzie muszą: w kontakcie, polityce prywatności i regulaminie. Nie ma ich na mapie, w stopce ani w danych strukturalnych.
+- Obie zasady sprawdzają testy w `tests/site.test.mjs`.
+
+## IndexNow
+
+Plik `9109da8aaf1170953c78f4f046f5e4f7.txt` to publiczny klucz protokołu IndexNow (Bing i inne wyszukiwarki, bez Google). Po większej zmianie można zgłosić adresy z `sitemap.xml` na `https://api.indexnow.org/indexnow` z tym kluczem.
 
 ## Testy
 

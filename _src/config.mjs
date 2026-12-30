@@ -14,21 +14,22 @@ export const APPROVED = {
   privacy: true,  // zmiany w polityce prywatności
   terms: true,    // zmiany w regulaminie
   articles: true, // trzy artykuły w poradniku
-  texts: true     // treści podstron usługowych i strony O FormaWWW
+  texts: true     // treści podstron usługowych i strony O nas
 };
 
-// Sekcja właściciela. Zdjęcie: plik WebP 960x1200 w assets/images, np. 'patryk-woloszyn.webp'.
+// Założyciel. Zdjęcie leży w assets/images, a wymiary muszą zgadzać się z plikiem.
 // Doświadczenie: wyłącznie potwierdzone fakty, np. {when: '2024', what: 'opis'}. Pusta lista ukrywa ten fragment.
-export const OWNER = {photo: null, experience: []};
+export const OWNER = {photo: 'patryk-woloszyn.webp', width: 345, height: 431, experience: []};
 
-// Data widoczna w dokumentach i mapie strony.
-export const UPDATED = {iso: '2026-12-29', text: '29 grudnia 2026'};
+// Data widoczna w dokumentach i mapie strony. PUBLISHED to dzień pierwszej publikacji artykułów.
+export const UPDATED = {iso: '2026-12-30', text: '30 grudnia 2026'};
+export const PUBLISHED = '2026-12-29';
 
 export const SERVICES = [
   {file: 'tworzenie-stron-internetowych.html', name: 'Tworzenie stron internetowych', short: 'Tworzenie stron', id: 'nowa-strona', topic: 'new-website', preset: 'nowa',
     need: 'Nie mam jeszcze strony', text: 'Struktura, projekt, treści i wdrożenie od zera.', service: 'Układ treści, projekt wizualny, wdrożenie na komputer, tablet i telefon oraz techniczne podstawy SEO.'},
   {file: 'modernizacja-stron-internetowych.html', name: 'Modernizacja stron internetowych', short: 'Modernizacja stron', id: 'modernizacja', topic: 'redesign', preset: 'modernizacja',
-    need: 'Moja strona się zestarzała', text: 'Sprawdzam, co zostawić, a co zmienić. Potem poprawki albo przebudowa.', service: 'Analiza obecnej strony, a potem wybrane poprawki albo pełna przebudowa z zachowaniem ważnych adresów.'},
+    need: 'Moja strona się zestarzała', text: 'Sprawdzamy, co zostawić, a co zmienić. Potem poprawki albo przebudowa.', service: 'Analiza obecnej strony, a potem wybrane poprawki albo pełna przebudowa z zachowaniem ważnych adresów.'},
   {file: 'seo-i-optymalizacja.html', name: 'SEO i optymalizacja stron', short: 'SEO i optymalizacja', id: 'seo', topic: 'seo', preset: 'seo',
     need: 'Klienci nie znajdują mnie w Google', text: 'Porządek techniczny, treści i widoczność lokalna. Bez obietnic pozycji.', service: 'Porządek techniczny, treści odpowiadające na pytania klientów i widoczność lokalna w wyszukiwarkach.'},
   {file: 'opieka-nad-stronami.html', name: 'Opieka nad stroną internetową', short: 'Opieka nad stroną', id: 'opieka', topic: 'maintenance', preset: 'opieka',

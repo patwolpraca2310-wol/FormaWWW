@@ -4,11 +4,11 @@ import {serviceNode, faqNode, urlOf} from '../lib.mjs';
 import {CONFIG, range, priceNote} from '../prices.mjs';
 const S = SERVICES[3];
 const faq = [
-  ['Czy zajmiesz się stroną, która powstała gdzie indziej?', 'Tak, jeżeli mamy do niej dostęp i technologia na to pozwala. Zaczynam od przeglądu: sprawdzam, na czym działa strona, co wymaga aktualizacji i czy istnieją kopie zapasowe.'],
+  ['Czy zajmiecie się stroną, która powstała gdzie indziej?', 'Tak, jeżeli mamy do niej dostęp i technologia na to pozwala. Zaczynamy od przeglądu: sprawdzamy, na czym działa strona, co wymaga aktualizacji i czy istnieją kopie zapasowe.'],
   ['Czy muszę podpisywać umowę na rok?', 'Długość i warunki współpracy ustalamy indywidualnie. Możesz też zlecić pojedynczą zmianę bez stałej opieki.'],
   ['Co, jeżeli w danym miesiącu niczego nie potrzebuję?', 'Kontrola techniczna odbywa się niezależnie od zmian w treści. To, czy niewykorzystany czas przechodzi na kolejny miesiąc, zapisujemy w ustaleniach przed startem.'],
-  ['Czy opieka obejmuje hosting i domenę?', 'Mogę pilnować terminów i pomóc w konfiguracji, ale hosting i domenę opłacasz osobno, na własnym koncie. Dzięki temu nie tracisz do nich dostępu.'],
-  ['Jak zgłaszać zmiany?', 'Telefonicznie albo e-mailem. Wystarczy napisać, co i gdzie ma się zmienić. Większe zmiany najpierw wyceniam.']
+  ['Czy opieka obejmuje hosting i domenę?', 'Możemy pilnować terminów i pomóc w konfiguracji, ale hosting i domenę opłacasz osobno, na własnym koncie. Dzięki temu nie tracisz do nich dostępu.'],
+  ['Jak zgłaszać zmiany?', 'Telefonicznie albo e-mailem. Wystarczy napisać, co i gdzie ma się zmienić. Większe zmiany najpierw wyceniamy.']
 ];
 const year = [
   ['Styczeń', 'Nowy cennik i godziny otwarcia.', 't', 2], ['Luty', 'Kontrola formularza i kopii zapasowej.', 'k', 1], ['Marzec', 'Nowa usługa dostaje własną podstronę.', 'r', 4], ['Kwiecień', 'Świeże zdjęcia z realizacji.', 't', 2],
@@ -23,7 +23,7 @@ export default {
   description: 'Zmiany treści, nowe sekcje, aktualizacje i kontrola działania strony w ustalonym zakresie. Także dla stron zbudowanych przez kogoś innego.',
   sign: 'petla', css: ['css/service.css'], js: ['js/service.js'], trail: [['Oferta', 'oferta.html'], ['Opieka nad stroną', S.file]],
   schema: [serviceNode(S), faqNode(urlOf(S.file), faq)],
-  body: `${top({title: 'Opieka nad stroną, o której nie musisz pamiętać', lead: 'Zmieniam treści, dodaję sekcje i pilnuję, żeby strona działała. Zakres ustalamy na początku.', actions: button(talk(S.topic), 'Umów bezpłatną konsultację') + button('kalkulator-wyceny.html?start=opieka', 'Policz orientacyjną cenę', 'line'), trail: [['Oferta', 'oferta.html'], ['Opieka nad stroną', S.file]], sign: 'petla'})}
+  body: `${top({title: 'Opieka nad stroną, o której nie musisz pamiętać', lead: 'Zmieniamy treści, dodajemy sekcje i pilnujemy, żeby strona działała. Zakres ustalamy na początku.', actions: button(talk(S.topic), 'Umów bezpłatną konsultację') + button('kalkulator-wyceny.html?start=opieka', 'Policz orientacyjną cenę', 'line'), trail: [['Oferta', 'oferta.html'], ['Opieka nad stroną', S.file]], sign: 'petla'})}
 
 <section class="band white edge year" aria-labelledby="year-title">
 <div class="head"><h2 id="year-title">Przykładowy rok z życia strony</h2><p>Firma się zmienia, więc strona też. Tak mogą wyglądać kolejne miesiące, gdy ktoś jej pilnuje.</p></div>
@@ -43,10 +43,10 @@ ${priceNote}
 </section>
 
 <section class="band paper say" aria-labelledby="first-title">
-<h2 id="first-title">Zaczynam od przeglądu</h2>
-<div class="prose"><p class="lead">Zanim przejmę stronę, sprawdzam, z czym mamy do czynienia. Dzięki temu nic nie zaskoczy nas po pierwszej aktualizacji.</p>
+<h2 id="first-title">Zaczynamy od przeglądu</h2>
+<div class="prose"><p class="lead">Zanim przejmiemy stronę, sprawdzamy, z czym mamy do czynienia. Dzięki temu nic nie zaskoczy nas po pierwszej aktualizacji.</p>
 <ol><li>Kto ma dostęp do domeny, hostingu i panelu strony.</li><li>Na czym działa strona i co wymaga aktualizacji.</li><li>Czy istnieje kopia zapasowa i czy da się ją odtworzyć.</li><li>Czy formularz i telefon na stronie naprawdę działają.</li><li>Które informacje są już nieaktualne.</li></ol>
-<p>Jeżeli przegląd pokaże, że technologia utrudnia każdą zmianę, powiem o tym od razu i zaproponuję <a href="modernizacja-stron-internetowych.html">modernizację</a> zamiast stałego łatania.</p></div>
+<p>Jeżeli przegląd pokaże, że technologia utrudnia każdą zmianę, powiemy o tym od razu i zaproponujemy <a href="modernizacja-stron-internetowych.html">modernizację</a> zamiast stałego łatania.</p></div>
 </section>
 
 ${faqBlock('Pytania o opiekę', faq)}

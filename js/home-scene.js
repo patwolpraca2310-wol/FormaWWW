@@ -9,11 +9,11 @@ window.FormaScene = async canvas => {
   const raw = Uint8Array.from(atob(MAP.dane), c => c.charCodeAt(0)), count = raw.reduce((n, v) => n + (v > 0), 0);
 
   function poland() {
-    const {w, h} = MAP, k = 122 / w, o = [], LOW = [92, 116, 250], HIGH = [240, 242, 252];
+    const {w, h} = MAP, k = 122 / w, o = [], HIGH = [250, 252, 232]; // One colour for the whole country: clients from all over Poland.
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const d = raw[j * w + i]; if (!d) continue;
-      const e = ((d & 127) - 1) / 126, near = (x, y) => { const q = raw[(j + y) * w + i + x] & 127; return q ? (q - 1) / 126 : e; }, region = d > 127, z = clamp(e * 1.7);
-      o.push({u: (i - w / 2) * k, v: (h / 2 - j) * k, h: 1.6 + e * 15 + (region ? 4.5 : 0), c: region ? mix(P.LIME, [250, 252, 236], e * .55) : mix(LOW, HIGH, z), n: [(near(1, 0) - near(-1, 0)) * 7, (near(0, -1) - near(0, 1)) * 7].map(x => clamp(x, -1.4, 1.4))});
+      const e = ((d & 127) - 1) / 126, near = (x, y) => { const q = raw[(j + y) * w + i + x] & 127; return q ? (q - 1) / 126 : e; }, z = clamp(e * 1.5);
+      o.push({u: (i - w / 2) * k, v: (h / 2 - j) * k, h: 4.5 + e * 15, c: mix(P.LIME, HIGH, z), n: [(near(1, 0) - near(-1, 0)) * 7, (near(0, -1) - near(0, 1)) * 7].map(x => clamp(x, -1.4, 1.4))});
     }
     return {o, step: k * .96};
   }
@@ -25,7 +25,7 @@ window.FormaScene = async canvas => {
     return engine.layout(texture ? {...s, page: {texture, map: s.map}} : window.FormaShapes.site({count, phone})); // Without the picture the blocks draw the page themselves.
   };
 
-  const hero = $('.hero'), copy = $('.hero-copy'), title = $('.hero h1'), beats = $$('.beat'), notes = $$('.beat-text'), reach = $('.reach'), thread = $('.thread'), pins = $$('.pin'), scene = $('.scene');
+  const hero = $('.hero'), copy = $('.hero-copy'), title = $('.hero h1'), beats = $$('.beat'), notes = $$('.beat-text'), reach = $('.reach'), thread = $('.thread');
   const layouts = []; let stage, f = null;
   const top = el => el.getBoundingClientRect().top / innerHeight, middle = el => { const r = el.getBoundingClientRect(); return (r.top + r.height / 2) / innerHeight; };
   function goal() { // Which layout should be visible at this point of the page.
@@ -45,16 +45,12 @@ window.FormaScene = async canvas => {
     }
     return best;
   };
-  let rooms = null, key = '', pin = 0; // pin: where a caption stops on a phone, in pixels from the top.
+  let rooms = null, key = '', pin = 0, swept = false; // pin: where a caption stops on a phone, in pixels from the top.
   const measure = (W, H) => { // Positions on the first screen do not depend on scrolling, so they are read only after a change of size.
     const now = [W, H, title.offsetHeight, tall.matches].join(); if (now === key) return; key = now; const line = parseFloat(getComputedStyle(title).fontSize), h = hero.getBoundingClientRect().top, a = (title.getBoundingClientRect().bottom - h) / H, c = (copy.getBoundingClientRect().top - h) / H, t = copy.getBoundingClientRect().right / W, side = Math.max(0, (W - 1760) / 2 / W);
     const note = getComputedStyle(notes[0]); pin = tall.matches && note.position === 'sticky' ? parseFloat(note.top) : 0; const under = pin ? pin / H - .022 : 1;
     rooms = tall.matches ? [[.02, a - line * .1 / H, .98, c + .028], [.04, .11, .98, Math.min(.55, under)], [.1, .1, .94, Math.min(.56, under)], [.02, .09, .98, .52]]
       : [beside([Math.max(.46, t + .03), a, 1.015 - side, 1.1], line, W, H), [Math.max(.44, t - .02), .13, .985 - side * .8, .95], [.5, .1, .93 - side, .97], [.45, .1, .985 - side * .7, .95]];
-  };
-  const showPins = on => {
-    scene.classList.toggle('pinned', on); if (!on) return; const k = 122 / MAP.w;
-    pins.forEach((p, i) => { const [, a, b] = MAP.miejsca[i], [x, y] = stage.project(-(a - MAP.w / 2) * k, 10, (MAP.h / 2 - b) * k); p.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
   };
   function link(s) { // A line from the sentence to the headline on the model.
     const a = tall.matches || Math.abs(f - 1) > .06 ? 0 : ease(s.lift[1], .45, .9); thread.style.opacity = a; if (!a) return;
@@ -63,7 +59,7 @@ window.FormaScene = async canvas => {
   }
   function update(s, k) {
     const r = reach.getBoundingClientRect(), on = r.top < innerHeight && r.bottom > 0 || beats[2].getBoundingClientRect().bottom > 0; canvas.style.visibility = on ? 'visible' : 'hidden';
-    if (!on) { f = null; showPins(false); thread.style.opacity = 0; for (const n of notes) n.style.opacity = 1; return null; }
+    if (!on) { f = null; swept = false; thread.style.opacity = 0; for (const n of notes) n.style.opacity = 1; return null; }
     let to = Math.min(goal(), layouts.length - 1); if (s.calm.matches) to = Math.round(to); if (f === null) f = to; f += (to - f) * k; if (Math.abs(to - f) < .0005) f = to;
     const W = canvas.clientWidth, H = canvas.clientHeight; measure(W, H);
     const i = Math.min(layouts.length - 2, Math.floor(f)), t = f - i, e = ease(t, .04, .96), small = tall.matches, E = small ? EYES_TALL : EYES, eye = mix(E[i][0], E[i + 1][0], e), at = mix(E[i][1], E[i + 1][1], e);
@@ -75,7 +71,8 @@ window.FormaScene = async canvas => {
     const act = 1 - ease(Math.abs(middle(beats[1]) - .5), .16, .5); s.want[1] = s.want[2] = act;
     notes.forEach((n, j) => { const b = beats[j].getBoundingClientRect(), stop = pin || innerHeight * .58; n.style.opacity = small && b.bottom > 0 && b.top < innerHeight ? ease(n.getBoundingClientRect().top, stop - innerHeight * .08, stop - innerHeight * .01) : 1; }); // Text gives way before it reaches the model.
     const shown = !small || copy.contains(document.activeElement) ? 1 : ease(top(copy), .3, .44); copy.style.opacity = shown; copy.style.visibility = shown ? '' : 'hidden';
-    link(s); showPins(f > 2.9);
+    link(s);
+    if (f > 2.9 && !swept && !s.calm.matches) { swept = true; s.wave = {u: 0, v: 0, t: 0}; } else if (f < 2.3) swept = false; // One wave across the whole map on arrival.
     return f !== to;
   }
 

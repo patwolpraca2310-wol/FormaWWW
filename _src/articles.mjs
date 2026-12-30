@@ -1,5 +1,5 @@
 // Artykuły poradnika: spis dla strony poradnika, odnośników i danych strukturalnych.
-import {SITE, BRAND, UPDATED, APPROVED} from './config.mjs';
+import {SITE, BRAND, UPDATED, PUBLISHED, APPROVED} from './config.mjs';
 import {urlOf, faqNode, plain} from './lib.mjs';
 import {top, closing, faqBlock} from './layout.mjs';
 import {textPage, reading, draft} from './text.mjs';
@@ -12,9 +12,9 @@ export const article = (index, {title, description, lead, parts, before = '', fa
   const a = ARTICLES[index], url = urlOf(a.file), minutes = reading(parts), others = ARTICLES.filter(x => x !== a), trail = [['Poradnik', 'poradnik.html'], [a.name, a.file]];
   return {
     title, description, type: 'article', sign: a.sign, css: ['css/text.css'], js: ['js/text.js'], trail,
-    schema: [{'@type': 'Article', '@id': url + '#artykul', headline: a.title, description, inLanguage: 'pl-PL', datePublished: UPDATED.iso, dateModified: UPDATED.iso, mainEntityOfPage: {'@id': url + '#page'}, image: SITE + 'assets/images/og/' + a.file.split('/')[1].replace('.html', '.jpg'),
-      author: {'@type': 'Person', '@id': SITE + '#patryk-woloszyn', name: BRAND.owner, url: SITE + 'o-formawww.html'}, publisher: {'@type': 'ProfessionalService', '@id': SITE + '#brand', name: BRAND.name, url: SITE}}, faqNode(url, faq)],
-    body: `${top({title: a.title, lead, trail, sign: a.sign, small: true, extra: `<p class="byline"><a href="o-formawww.html">${BRAND.owner}</a>, <time datetime="${UPDATED.iso}">${UPDATED.text}</time>. Czytanie: około ${minutes} min.</p>`})}
+    schema: [{'@type': 'Article', '@id': url + '#artykul', headline: a.title, description, inLanguage: 'pl-PL', datePublished: PUBLISHED, dateModified: UPDATED.iso, mainEntityOfPage: {'@id': url + '#page'}, image: SITE + 'assets/images/og/' + a.file.split('/')[1].replace('.html', '.jpg'),
+      author: {'@type': 'Person', '@id': SITE + '#patryk-woloszyn', name: BRAND.owner, url: SITE + 'o-formawww.html'}, publisher: {'@type': 'Organization', '@id': SITE + '#brand', name: BRAND.name, url: SITE}}, faqNode(url, faq)],
+    body: `${top({title: a.title, lead, trail, sign: a.sign, small: true, extra: `<p class="byline"><a href="o-formawww.html">${BRAND.owner}</a>, założyciel FormaWWW, <time datetime="${UPDATED.iso}">${UPDATED.text}</time>. Czytanie: około ${minutes} min.</p>`})}
 ${textPage(parts, {before: (APPROVED.articles ? '' : draft('Wersja robocza artykułu, przed zatwierdzeniem przez właściciela.')) + before, after: `<nav class="next-read" aria-labelledby="next-read-title"><h2 id="next-read-title">Czytaj dalej</h2><ul>${others.map(o => `<li><a href="${o.file}"><b>${o.name}</b><span>${o.text}</span></a></li>`).join('')}</ul></nav>`})}
 ${faqBlock('Krótkie odpowiedzi', faq)}
 ${closing(end)}`

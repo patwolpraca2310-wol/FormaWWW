@@ -32,7 +32,7 @@ if (args.includes('--check')) {
   if (old.length) { console.error('Nieaktualne pliki, uruchom node _src/build.mjs:\n' + old.join('\n')); process.exit(1); }
   console.log(`Zgodne ze źródłami: ${files.size} plików.`);
 } else if (args.includes('--release')) {
-  const wait = Object.entries(APPROVED).filter(([, ok]) => !ok).map(([k]) => ({privacy: 'zmiany w polityce prywatności', terms: 'zmiany w regulaminie', articles: 'artykuły w poradniku', texts: 'treści podstron usługowych i strony O FormaWWW'})[k]);
+  const wait = Object.entries(APPROVED).filter(([, ok]) => !ok).map(([k]) => ({privacy: 'zmiany w polityce prywatności', terms: 'zmiany w regulaminie', articles: 'artykuły w poradniku', texts: 'treści podstron usługowych i strony O nas'})[k]);
   const {CONFIG: {approved}, TAX} = globalThis.FormaPricing; // Read as a program: a comment in the file must not count as consent.
   if (approved !== true) wait.push('stawki kalkulatora (js/pricing.js, pole approved)');
   if (!TAX) wait.push('status podatkowy: zwolnienie z VAT albo czynny podatnik (js/pricing.js, pole tax)');

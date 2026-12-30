@@ -32,7 +32,7 @@ ${fresh}
 
 // Porządkowanie opisu oferty: skreślanie słów, które nic nie mówią.
 export const edit = title => `<div class="edit"><div class="edit-frame">
-<div class="edit-head"><h2 id="edit-title">${title}</h2><div class="switch" role="group" aria-label="Etap porządkowania tekstu" hidden><button type="button" aria-pressed="true">Przed</button><button type="button" aria-pressed="false">Skreślam</button><button type="button" aria-pressed="false">Po</button></div></div>
+<div class="edit-head"><h2 id="edit-title">${title}</h2><div class="switch" role="group" aria-label="Etap porządkowania tekstu" hidden><button type="button" aria-pressed="true">Przed</button><button type="button" aria-pressed="false">Skreślamy</button><button type="button" aria-pressed="false">Po</button></div></div>
 <p class="edit-text" data-stage="0">Nasza dynamicznie rozwijająca się firma od wielu lat oferuje swoim Klientom profesjonalny <b class="keep">montaż okien i drzwi</b> najwyższej jakości, realizowany kompleksowo <b class="keep" data-end=".">we Wrocławiu</b> oraz okolicach, z indywidualnym podejściem do każdego zlecenia. Serdecznie zapraszamy do kontaktu, ponieważ <b class="act">bezpłatna wycena</b> to u nas standard, a zadowolenie Klienta jest zawsze na pierwszym miejscu.</p>
 <p class="note"><span data-edit-note>Tak bywa opisana oferta: dużo słów, mało informacji.</span> Tekst i firma są wymyślone na potrzeby tej demonstracji.</p>
 </div></div>`;

@@ -48,7 +48,7 @@
     const slot = $(!only() ? '[data-pages-home]' : s.content !== 'mam' ? '[data-pages-slot]' : '[data-pages-seo]', form); if (field.parentNode !== slot) slot.prepend(field); field.hidden = !P.counted(s);
     const n = s.pages, big = n > C.maxPages; $('[data-pages-shown]', calc).textContent = big ? C.maxPages + '+' : n;
     $('[data-pages-word]', calc).textContent = big ? 'podstron' : n === 1 ? 'strona' : n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? 'podstrony' : 'podstron';
-    $('[data-pages-hint]', calc).textContent = big ? 'Tak duży serwis wyceniam po rozmowie.' : n === 1 ? 'Wszystko na jednej stronie, bez podstron.' : n < 9 ? 'Na przykład: ' + SETS[Math.min(n, 6) - 2] + '.' : n < 16 ? 'Osobna podstrona dla każdej ważnej usługi.' : 'Rozbudowana oferta, blog albo baza wiedzy.';
+    $('[data-pages-hint]', calc).textContent = big ? 'Tak duży serwis wyceniamy po rozmowie.' : n === 1 ? 'Wszystko na jednej stronie, bez podstron.' : n < 9 ? 'Na przykład: ' + SETS[Math.min(n, 6) - 2] + '.' : n < 16 ? 'Osobna podstrona dla każdej ważnej usługi.' : 'Rozbudowana oferta, blog albo baza wiedzy.';
     pages.style.setProperty('--v', (n - 1) / C.maxPages * 100 + '%'); pages.setAttribute('aria-valuetext', big ? 'ponad ' + C.maxPages : String(n));
     for (const b of $$('[data-add]', calc)) b.disabled = +b.dataset.add < 0 ? n <= 1 : big;
   }
@@ -114,7 +114,7 @@
   window.FormaQuote = () => { const e = P.estimate(s), lines = P.describe(s).map(x => x.join(': ')); return {quote: {version: C.version, selection: s, once: e.once, monthly: e.monthly}, summary: 'Zakres z kalkulatora wyceny:\n' + lines.join('\n') + '\nOrientacyjnie: ' + words(e) + (monthly(e) ? ', ' + monthly(e) : '')}; };
   contact.addEventListener('formawww:sent', e => {
     done = true; const end = $('[data-sent]', calc), late = e.detail === 'stored'; for (const x of steps) x.hidden = true; for (const x of [$('.calc-progress', calc), $('.calc-nav', calc), form]) x.hidden = true;
-    $('[data-done-title]', end).textContent = late ? 'Zapytanie jest zapisane' : 'Dziękuję, zakres dotarł'; $('[data-done-text]', end).textContent = late ? 'Potwierdzenie wysyłki się opóźnia. System ponowi ją automatycznie, więc nie wysyłaj formularza jeszcze raz. W\u00a0pilnej sprawie zadzwoń.' : 'Przejrzę go i\u00a0odezwę się telefonicznie albo e-mailem, żeby umówić rozmowę. Sprawdzimy wtedy, czy niczego nie brakuje i\u00a0z\u00a0czego można zrezygnować.';
+    $('[data-done-title]', end).textContent = late ? 'Zapytanie jest zapisane' : 'Dziękujemy, zakres dotarł'; $('[data-done-text]', end).textContent = late ? 'Potwierdzenie wysyłki się opóźnia. System ponowi ją automatycznie, więc nie wysyłaj formularza jeszcze raz. W\u00a0pilnej sprawie zadzwoń.' : 'Przejrzymy go i\u00a0odezwiemy się telefonicznie albo e-mailem, żeby umówić rozmowę. Sprawdzimy wtedy, czy niczego nie brakuje i\u00a0z\u00a0czego można zrezygnować.';
     $('[data-done-list]', end).replaceChildren(...P.describe(s).map(([k, v]) => { const d = row('', 0, 0); $('dt', d).textContent = k; $('dd', d).textContent = v; return d; }));
     end.hidden = false; calc.classList.add('is-done'); model?.finish(); scrollTo({top: 0, behavior: 'instant'}); $('h2', end).focus({preventScroll: true}); tell('generate_lead', 'calculator');
   });

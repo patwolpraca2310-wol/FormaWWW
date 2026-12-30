@@ -101,3 +101,14 @@ test('the owner and the client are described without forms that reveal a gender'
   const forms=/(?<![\p{L}])\p{L}*(?:łeś|łaś|łbyś|łabyś|łbym|łabym)(?![\p{L}])|(?<![\p{L}])(?:mógł|mógłby|powinieneś|powinnaś|powinienem|powinnam|zrobiłem|zaprojektowałem|przygotowałem|napisałem|zbudowałem|jestem pewien)(?![\p{L}])/iu;
   for(const [file,html] of src){const m=text(html).match(forms);assert.ok(!m,`${file}: ${m?.[0]}`);}for(const file of ['service.js','calculator.js','home.js','contact-form.js','contact-transport.js','about.js']){const m=read('js/'+file).match(forms);assert.ok(!m,`${file}: ${m?.[0]}`);}
 });
+test('the firm speaks as a brand, not in the first person singular',()=>{
+  const one=/(?<![\p{L}])(?:projektuję|modernizuję|tworzę|zajmuję|prowadzę|pracuję|sprawdzam|proponuję|porządkuję|piszę|korzystam|zrobię|odpowiadam|odezwę|wyceniam|wykorzystam|dziękuję|nazywam się|ze mną)(?![\p{L}])/iu;
+  for(const [file,html] of src){const m=(text(html)+' '+(html.match(/name="description" content="[^"]*"/)?.[0]||'')).match(one);assert.ok(!m,`${file}: ${m?.[0]}`);}
+});
+test('the street address appears only where it has to, and nowhere in structured data or on the map',()=>{
+  const legal=['kontakt.html','polityka-prywatnosci.html','regulamin.html'];
+  for(const [file,html] of src)if(!legal.includes(file))assert.ok(!/Niemcz|Spółdzielcza/.test(html.replaceAll('\u00a0',' ')),file);
+  for(const file of legal)assert.ok(src.get(file).includes('Niemcza'),file);
+  for(const [file,html] of src)assert.ok(!/"streetAddress"|"addressLocality"/.test(html),file);
+  assert.ok(!/Niemcz/.test(read('js/home-map.js')+read('js/home-map-small.js')+read('js/home-scene.js')));
+});
